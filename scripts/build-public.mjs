@@ -22,7 +22,6 @@ if (config.step === 1) {
 }
 if (!process.argv.includes('--local')) {
   const identity = deploymentIdentity(process.env, config);
-  await writeFile(resolve(root, 'public', 'aleph.json'), JSON.stringify(identity, null, 2) + '
-', 'utf8');
+  await writeFile(resolve(root, 'public', 'aleph.json'), JSON.stringify(identity, null, 2) + String.fromCharCode(10), 'utf8');
   console.log('배포 저장소·커밋·주소를 public/aleph.json에 기록했습니다.');
 }
