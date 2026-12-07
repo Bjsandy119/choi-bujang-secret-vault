@@ -14,11 +14,11 @@ if (config.step === 1) {
   }
   await copyFile(source, output);
   console.log('실습용 공개 자료를 public/data.json에 복사했습니다.');
-} else if (config.step === 2) {
+} else if (config.step >= 2 && config.step <= 12) {
   await rm(output, { force: true });
   console.log('2단계 이후에는 public/data.json을 배포하지 않습니다.');
 } else {
-  throw new Error('현재 시작 틀은 1·2단계까지만 지원합니다. 다음 단계의 배포 흐름을 먼저 구현하세요.');
+  throw new Error('지원하지 않는 단계입니다. aleph.config.json의 step을 확인하세요.');
 }
 if (!process.argv.includes('--local')) {
   const identity = deploymentIdentity(process.env, config);
