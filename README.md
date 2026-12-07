@@ -6,6 +6,7 @@
 - 2단계: 허구 메모를 정적 파일에서 Supabase 학습 테이블과 Vercel 서버 API로 옮겨 심판을 통과했습니다(100/100점).
 - 3단계: Supabase Auth 로그인·토큰 검증·메모 CRUD 구현을 완료하고 심판 판정 100/100점을 받았습니다.
 - 4단계: 서버 소유자 검사와 Supabase RLS·최소 권한으로 A/B 소유권을 분리했습니다. 심판 판정 100/100점을 받았습니다.
+- 5단계: 목록·추가·단건 조회·수정·삭제를 Vercel 서버 API로 통합하고 비로그인 요청, 원본 DB 직접 접근, 배포 응답을 확인했습니다. 심판 판정 90/100점입니다.
 
 ## 2단계 동작
 
@@ -20,8 +21,21 @@
 - 서버 API는 src/verify-login.mjs로 Supabase 토큰을 검증하고, 검증된 subject를 owner_id로 저장합니다.
 - 메모의 API 식별자는 UUID public_id이며 기존 bigint id를 변경하지 않고 보존합니다. 목록은 로그인 사용자의 메모만 반환합니다.
 - 3단계에서는 로그인 사용자 목록 조회와 기본 CRUD를 구현하고, 개별 메모 소유자 검사는 다음 단계에서 분리했습니다.
-- 공개 publishable key만 브라우저 SDK에 사용합니다. SUPABASE_SECRET_KEY는 서버 환경변수로만 유지합니다.
+- SUPABASE_SECRET_KEY는 서버 환경변수로만 유지합니다. 브라우저 SDK에는 공개 publishable key만 사용했습니다.
 - 배포 빌드는 2~12단계에서 public/data.json을 제거하고 public/aleph.json을 생성합니다.
+
+## 4단계 구현 메모
+
+- 단건 GET·PUT·DELETE는 검증된 principal.userId와 notes.owner_id를 함께 필터링합니다. 수정 본문에서 owner_id를 신뢰하지 않고 확인된 소유자로 저장합니다.
+- A 소유 메모 4개와 B 소유 시험 메모 1개를 준비하고, 각 계정에서 목록과 CRUD를 확인했습니다.
+- notes 테이블 RLS는 SELECT·INSERT·UPDATE·DELETE에 auth.uid() = owner_id를 적용했습니다. 5단계에서는 PUBLIC·anon·authenticated의 직접 테이블 권한도 회수하고 서버 API 경유는 유지했습니다.
+
+## 5단계 구현 메모
+
+- 공개 화면의 메모 데이터 요청은 /api/notes와 /api/notes/:id의 서버 함수로 전달합니다. 서버에서 토큰을 검증하고, 소유자 필터링 후 서버 전용 SUPABASE_SECRET_KEY로 DB 작업을 합니다.
+- aleph.config.json에 허용 경로와 쿼리 없는 원본 API 주소를 기록했습니다. /data.json은 404, 비로그인 메모 API는 401 JSON, 원본 Supabase REST 직접 읽기는 401로 확인했습니다.
+- 배포 첫 화면에 X-Content-Type-Options: nosniff를 적용했고 /aleph.json에서 step 5를 확인했습니다. 커밋 ffc7c7d7c683815a56191d1abe96c9972d013860이 Vercel Production Ready로 배포되었습니다.
+- 심판 90/100점입니다. 허용 경로와 보안 헤더 가점은 반영됐으며, 남은 10점은 브라우저 공개 키 제거와 로그인 서버 이전 조건입니다. 로그인 및 A/B 소유권 회귀 검증 없이 운영 배포를 변경하지 않습니다.
 
 ## 확인 및 실행
 
@@ -35,12 +49,3 @@
 
 이전 공개 Git 커밋과 이전 Vercel 배포에는 시작 단계의 허구 메모가 남아 있을 수 있습니다. 실제 학생 자료나 비밀값은 시작 틀에 넣지 않았습니다.
 
-## 4단계 구현 메모
-
-- 단건 GET·PUT·DELETE는 검증된 principal.userId와 notes.owner_id를 함께 필터링합니다. 수정 본문에서 owner_id를 신뢰하지 않고 확인된 소유자로 저장합니다.
-- A 소유 메모 4개와 B 소유 시험 메모 1개를 준비하고, 각 계정에서 목록과 CRUD를 확인했습니다.
-- notes 테이블 RLS는 SELECT·INSERT·UPDATE·DELETE에 auth.uid() = owner_id를 적용합니다. PUBLIC·anon 권한을 회수하고 authenticated에는 네 동작만 허용했습니다.
-
-## 다음 단계
-
-5단계에서 자료 요청을 서버 한곳으로 모읍니다.
