@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../../src/verify-login.mjs';
+import { authorizationForRequest } from '../../src/auth-cookie.mjs';
 import config from '../../aleph.config.json' with { type: 'json' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -18,7 +19,7 @@ export default async function handler(request, response) {
   let principal;
   try {
     const verify = createLoginVerifier({ config, supabaseSecretKey: secretKey });
-    principal = await verify(request.headers?.authorization);
+    principal = await verify(authorizationForRequest(request));
   } catch {
     return response.status(503).json({ error: 'AUTH_VERIFICATION_UNAVAILABLE' });
   }
@@ -59,3 +60,4 @@ export default async function handler(request, response) {
     return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
   }
 }
+
