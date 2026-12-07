@@ -31,7 +31,7 @@ export default async function handler(request, response) {
   try {
     if (request.method === 'GET') {
       const { data, error } = await supabase.from('notes').select('public_id,title,content')
-        .eq('public_id', id).maybeSingle();
+        .eq('public_id', id).eq('owner_id', principal.userId).maybeSingle();
       if (error) return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
       if (!data) return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
       return response.status(200).json(noteShape(data));
@@ -44,14 +44,14 @@ export default async function handler(request, response) {
         return response.status(400).json({ error: 'INVALID_NOTE' });
       }
       const { data, error } = await supabase.from('notes').update({
-        title: title.trim(), content: content.trim(),
-      }).eq('public_id', id).select('public_id,title,content').maybeSingle();
+        owner_id: principal.userId, title: title.trim(), content: content.trim(),
+      }).eq('public_id', id).eq('owner_id', principal.userId).select('public_id,title,content').maybeSingle();
       if (error) return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
       if (!data) return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
       return response.status(200).json(noteShape(data));
     }
     const { data, error } = await supabase.from('notes').delete()
-      .eq('public_id', id).select('public_id').maybeSingle();
+      .eq('public_id', id).eq('owner_id', principal.userId).select('public_id').maybeSingle();
     if (error) return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
     if (!data) return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
     return response.status(200).json({ deleted: id });
