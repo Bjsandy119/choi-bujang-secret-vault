@@ -14,8 +14,12 @@
     "POST /api/notes",
     "GET /api/notes/:id",
     "PUT /api/notes/:id",
-    "DELETE /api/notes/:id"
+    "DELETE /api/notes/:id",
+    "POST /api/auth/login",
+    "GET /api/auth/session",
+    "POST /api/auth/logout"
   ],
   "originalApiUrl": "https://mmrpzyjultknjyusjiqw.supabase.co/rest/v1/notes",
   "restoreRoute": null
 }
+
