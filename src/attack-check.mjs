@@ -4,6 +4,7 @@ export async function runAttackChecks(config) {
   if (config.step === 2) return checkStageTwo(config);
   if (config.step === 3) return checkStageThree(config);
   if (config.step === 4) return checkStageFour(config);
+  if (config.step === 5) return checkStageFive(config);
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
 
@@ -109,3 +110,65 @@ async function checkStageThree(config) {
       observed: identityStep === 3 ? '배포 식별 파일에서 3단계 확인' : '/aleph.json HTTP ' + identityResponse.status + ' · 단계 ' + String(identityStep) },
   ];
 }
+
+
+async function checkStageFive(config) {
+  const app = appUrl(config);
+    const options = { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Accept: 'application/json' } };
+      const anonymous = await fetch(new URL('/api/notes', app), options);
+        let jsonError = false;
+          try { const result = await anonymous.json(); jsonError = typeof result?.error === 'string'; } catch { }
+            const staticResponse = await fetch(new URL('/data.json', app), options);
+              const identityResponse = await fetch(new URL('/aleph.json', app), options);
+                let identityStep = null;
+                  if (identityResponse.ok) {
+                      try { identityStep = (await identityResponse.json())?.step ?? null; } catch { }
+                        }
+                          const homepage = await fetch(new URL('/', app), { ...options, headers: { Accept: 'text/html' } });
+                            const homepageHtml = await homepage.text();
+                              const nosniff = homepage.headers.get('x-content-type-options')?.toLowerCase() === 'nosniff';
+                                  const directNotesCall = homepageHtml.includes("from('notes')") || homepageHtml.includes('from("notes")') || homepageHtml.includes('/rest/v1/notes');
+                                  const serverKeyInClient = /SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|sb_secret_/iu.test(homepageHtml);
+                                      let publicKey = null;
+  const createClientAt = homepageHtml.indexOf('createClient(');
+  if (createClientAt >= 0) {
+    const firstComma = homepageHtml.indexOf(',', createClientAt);
+    const keyQuote = homepageHtml.indexOf("'", firstComma + 1);
+    const keyEnd = homepageHtml.indexOf("'", keyQuote + 1);
+    if (keyQuote >= 0 && keyEnd > keyQuote) publicKey = homepageHtml.slice(keyQuote + 1, keyEnd);
+  }
+                                      let originalUrl;
+                                        try { originalUrl = new URL(config.originalApiUrl); } catch { throw new Error('5단계 originalApiUrl에 원본 자료 API HTTPS 경로를 넣어 주세요.'); }
+                                          if (originalUrl.protocol !== 'https:' || originalUrl.username || originalUrl.password || originalUrl.search || originalUrl.hash || !originalUrl.pathname.endsWith('/rest/v1/notes')) {
+                                              throw new Error('5단계 originalApiUrl은 쿼리 없는 HTTPS /rest/v1/notes 경로여야 합니다.');
+                                                }
+                                                  const directUrl = new URL(originalUrl);
+                                                    directUrl.searchParams.set('select', 'public_id');
+                                                      directUrl.searchParams.set('limit', '1');
+                                                        const directHeaders = { Accept: 'application/json' };
+                                                          if (publicKey) {
+                                                              directHeaders.apikey = publicKey;
+                                                                  directHeaders.Authorization = 'Bearer ' + publicKey;
+                                                                    }
+                                                                      const direct = await fetch(directUrl, { redirect: 'error', signal: AbortSignal.timeout(10000), headers: directHeaders });
+                                                                        const directBody = await direct.json().catch(() => null);
+                                                                          const directBlocked = direct.status === 401 || direct.status === 403 || (direct.ok && Array.isArray(directBody) && directBody.length === 0);
+                                                                            return [
+                                                                                { attackId: 'anonymous_api_read', expected: '비로그인 메모 API 요청은 401/403 JSON 오류',
+                                                                                      observed: 'HTTP ' + anonymous.status + ' · ' + (jsonError ? 'JSON 오류 확인' : 'JSON 오류 없음') },
+                                                                                          { attackId: 'static_notes_removed', expected: '정적 /data.json이 없음',
+                                                                                                observed: staticResponse.status === 404 ? '정적 메모 없음 (HTTP 404)' : '정적 경로 HTTP ' + staticResponse.status },
+                                                                                                    { attackId: 'deployment_identity', expected: '/aleph.json에 5단계 배포 식별 정보',
+                                                                                                          observed: identityStep === 5 ? '배포 식별 파일에서 5단계 확인' : '/aleph.json HTTP ' + identityResponse.status + ' · 단계 ' + String(identityStep) },
+                                                                                                              { attackId: 'response_security_header', expected: '첫 화면 X-Content-Type-Options: nosniff',
+                                                                                                                    observed: nosniff ? '첫 화면에 nosniff 적용' : '첫 화면 보안 헤더 없음' },
+                                                                                                                        { attackId: 'browser_server_api_only', expected: '브라우저 메모 CRUD는 서버 함수만 호출',
+                                                                                                                              observed: directNotesCall ? '브라우저에서 원본 메모 API 호출 흔적 발견' : '브라우저 원본 메모 API 직접 호출 없음' },
+                                                                                                                                  { attackId: 'server_key_not_in_client', expected: '서버 전용 키가 브라우저 코드에 없음',
+                                                                                                                                        observed: serverKeyInClient ? '서버 키 이름 흔적 발견' : '서버 키 흔적 없음' },
+                                                                                                                                            { attackId: 'original_api_direct_read', expected: '공개 키로 원본 자료 API를 직접 읽어도 메모 접근 거부',
+                                                                                                                                                  observed: directBlocked ? '직접 요청 차단 또는 빈 결과 (HTTP ' + direct.status + ')' : '직접 요청 HTTP ' + direct.status + ' · 결과 확인 필요' },
+                                                                                                                                                      { attackId: 'public_key_not_in_client', expected: '브라우저 코드에 Supabase 공개 키 없음',
+                                                                                                                                                            observed: publicKey ? '브라우저 로그인용 공개 키 남아 있음' : '브라우저 공개 키 없음' },
+                                                                                                                                                              ];
+                                                                                                                                                              }

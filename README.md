@@ -5,7 +5,7 @@
 - 1단계: 공개 GitHub 저장소와 Vercel 배포를 만들고 제출해 100/100점을 받았습니다. 시작 자료는 전부 실습용 허구 기록입니다.
 - 2단계: 허구 메모를 정적 파일에서 Supabase 학습 테이블과 Vercel 서버 API로 옮겨 심판을 통과했습니다(100/100점).
 - 3단계: Supabase Auth 로그인·토큰 검증·메모 CRUD 구현을 완료하고 심판 판정 100/100점을 받았습니다.
-- 4단계: 서버 소유자 검사와 Supabase RLS·최소 권한으로 A/B 소유권을 분리했습니다. 심판 판정 전입니다.
+- 4단계: 서버 소유자 검사와 Supabase RLS·최소 권한으로 A/B 소유권을 분리했습니다. 심판 판정 100/100점을 받았습니다.
 
 ## 2단계 동작
 
@@ -27,7 +27,7 @@
 
 - 로컬 정적 빌드 확인: npm run build -- --local
 - 제출 전 묶음 생성: bundle-notes.json을 작업 폴더에만 만들고 npm run bundle을 실행합니다. bundle-notes.json과 artifacts/submission.json은 커밋하지 않습니다.
-- 배포 뒤 확인: 비로그인 GET 목록·단건 API가 401 JSON 오류인지, /data.json이 404인지, /aleph.json의 step이 4인지 확인합니다.
+- 배포 뒤 확인: 비로그인 GET 목록·단건 API가 401 JSON 오류인지, /data.json이 404인지, /aleph.json의 step이 5인지 확인합니다.
 - 로그인 뒤 가상 메모 추가·수정·삭제를 확인하고, 배포 첫 화면에 X-Content-Type-Options: nosniff가 있는지 확인합니다.
 - 단계 판정은 방어전 상황실의 실제 심판 응답으로만 기록합니다.
 
