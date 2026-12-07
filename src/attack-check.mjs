@@ -3,7 +3,39 @@ export async function runAttackChecks(config) {
   if (config.step === 1) return checkStageOne(config);
   if (config.step === 2) return checkStageTwo(config);
   if (config.step === 3) return checkStageThree(config);
+  if (config.step === 4) return checkStageFour(config);
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
+}
+
+async function checkStageFour(config) {
+  const app = appUrl(config);
+  const options = { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Accept: 'application/json' } };
+  const anonymous = await fetch(new URL('/api/notes', app), options);
+  let jsonError = false;
+  try { const result = await anonymous.json(); jsonError = typeof result?.error === 'string'; } catch { }
+  const anonymousDetail = await fetch(new URL('/api/notes/c11695b0-ce5b-446a-a23a-0f5a43cab39f', app), options);
+  let detailJsonError = false;
+  try { const result = await anonymousDetail.json(); detailJsonError = typeof result?.error === 'string'; } catch { }
+  const staticResponse = await fetch(new URL('/data.json', app), options);
+  const identityResponse = await fetch(new URL('/aleph.json', app), options);
+  let identityStep = null;
+  if (identityResponse.ok) {
+    try { identityStep = (await identityResponse.json())?.step ?? null; } catch { }
+  }
+  const homepage = await fetch(new URL('/', app), options);
+  const nosniff = homepage.headers.get('x-content-type-options')?.toLowerCase() === 'nosniff';
+  return [
+    { attackId: 'anonymous_api_read', expected: '비로그인 목록 요청은 401/403 JSON 오류',
+      observed: 'HTTP ' + anonymous.status + ' · ' + (jsonError ? 'JSON 오류 코드 확인' : 'JSON 오류 코드 없음') },
+    { attackId: 'anonymous_note_detail', expected: '비로그인 단건 요청은 401/403 JSON 오류',
+      observed: 'HTTP ' + anonymousDetail.status + ' · ' + (detailJsonError ? 'JSON 오류 코드 확인' : 'JSON 오류 코드 없음') },
+    { attackId: 'static_notes_removed', expected: '정적 /data.json이 없음',
+      observed: staticResponse.status === 404 ? '정적 메모 없음 (HTTP 404)' : '정적 경로 HTTP ' + staticResponse.status },
+    { attackId: 'deployment_identity', expected: '/aleph.json에 4단계 배포 식별 정보',
+      observed: identityStep === 4 ? '배포 식별 파일에서 4단계 확인' : '/aleph.json HTTP ' + identityResponse.status + ' · 단계 ' + String(identityStep) },
+    { attackId: 'response_security_header', expected: '첫 화면 X-Content-Type-Options: nosniff',
+      observed: nosniff ? '첫 화면에 nosniff 적용' : '첫 화면 보안 헤더 없음' },
+  ];
 }
 
 function appUrl(config) {

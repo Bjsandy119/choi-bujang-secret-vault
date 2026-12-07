@@ -4,7 +4,8 @@
 
 - 1단계: 공개 GitHub 저장소와 Vercel 배포를 만들고 제출해 100/100점을 받았습니다. 시작 자료는 전부 실습용 허구 기록입니다.
 - 2단계: 허구 메모를 정적 파일에서 Supabase 학습 테이블과 Vercel 서버 API로 옮겨 심판을 통과했습니다(100/100점).
-- 3단계: Supabase Auth 로그인과 서버 토큰 검증, 로그인 사용자의 메모 CRUD를 구현 중입니다. 배포·실계정 CRUD·심판 판정 전에는 완료로 간주하지 않습니다.
+- 3단계: Supabase Auth 로그인·토큰 검증·메모 CRUD 구현을 완료하고 심판 판정 100/100점을 받았습니다.
+- 4단계: 서버 소유자 검사와 Supabase RLS·최소 권한으로 A/B 소유권을 분리했습니다. 심판 판정 전입니다.
 
 ## 2단계 동작
 
@@ -18,7 +19,7 @@
 - 공개 화면은 Supabase Auth 공식 SDK로 이메일·비밀번호 로그인을 하고, 로그인 세션 토큰만 API에 전달합니다. 브라우저의 userId나 role은 사용하지 않습니다.
 - 서버 API는 src/verify-login.mjs로 Supabase 토큰을 검증하고, 검증된 subject를 owner_id로 저장합니다.
 - 메모의 API 식별자는 UUID public_id이며 기존 bigint id를 변경하지 않고 보존합니다. 목록은 로그인 사용자의 메모만 반환합니다.
-- 개별 메모 경로의 소유자 검사는 4단계에서 추가할 예정입니다. 3단계에서는 인증된 다른 계정이 ID를 안다면 개별 메모에 접근할 수 있습니다.
+- 3단계에서는 로그인 사용자 목록 조회와 기본 CRUD를 구현하고, 개별 메모 소유자 검사는 다음 단계에서 분리했습니다.
 - 공개 publishable key만 브라우저 SDK에 사용합니다. SUPABASE_SECRET_KEY는 서버 환경변수로만 유지합니다.
 - 배포 빌드는 2~12단계에서 public/data.json을 제거하고 public/aleph.json을 생성합니다.
 
@@ -26,7 +27,7 @@
 
 - 로컬 정적 빌드 확인: npm run build -- --local
 - 제출 전 묶음 생성: bundle-notes.json을 작업 폴더에만 만들고 npm run bundle을 실행합니다. bundle-notes.json과 artifacts/submission.json은 커밋하지 않습니다.
-- 배포 뒤 확인: 비로그인 GET /api/notes가 401 또는 403 JSON 오류인지, /data.json이 404인지, /aleph.json의 step이 3인지 확인합니다.
+- 배포 뒤 확인: 비로그인 GET 목록·단건 API가 401 JSON 오류인지, /data.json이 404인지, /aleph.json의 step이 4인지 확인합니다.
 - 로그인 뒤 가상 메모 추가·수정·삭제를 확인하고, 배포 첫 화면에 X-Content-Type-Options: nosniff가 있는지 확인합니다.
 - 단계 판정은 방어전 상황실의 실제 심판 응답으로만 기록합니다.
 
@@ -34,6 +35,12 @@
 
 이전 공개 Git 커밋과 이전 Vercel 배포에는 시작 단계의 허구 메모가 남아 있을 수 있습니다. 실제 학생 자료나 비밀값은 시작 틀에 넣지 않았습니다.
 
+## 4단계 구현 메모
+
+- 단건 GET·PUT·DELETE는 검증된 principal.userId와 notes.owner_id를 함께 필터링합니다. 수정 본문에서 owner_id를 신뢰하지 않고 확인된 소유자로 저장합니다.
+- A 소유 메모 4개와 B 소유 시험 메모 1개를 준비하고, 각 계정에서 목록과 CRUD를 확인했습니다.
+- notes 테이블 RLS는 SELECT·INSERT·UPDATE·DELETE에 auth.uid() = owner_id를 적용합니다. PUBLIC·anon 권한을 회수하고 authenticated에는 네 동작만 허용했습니다.
+
 ## 다음 단계
 
-4단계에서 개별 메모 GET·PUT·DELETE에 로그인 사용자의 owner_id 조건을 추가하고, 다른 계정의 메모 접근을 거부합니다.
+5단계에서 자료 요청을 서버 한곳으로 모읍니다.
