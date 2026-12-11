@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "exfiltration",
+  "patterns": [
+    {
+      "id": "large-transfer",
+      "mitre": "T1041",
+      "condition": "large transfer to an external destination"
+    },
+    {
+      "id": "unusual-destination",
+      "mitre": "T1048",
+      "condition": "new or unusual transfer destination"
+    },
+    {
+      "id": "off-hours-archive",
+      "mitre": "T1041",
+      "condition": "large archive transfer outside usual hours"
+    }
+  ]
+}

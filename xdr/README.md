@@ -49,3 +49,13 @@ node scripts/xdr-run.mjs brute-force
 - `xdr/alerts.log` 기록과 판정기 연결은 `respond.mjs` 같은 다른 파일에서 합니다. `decide.mjs` 는 판단 결과만 돌려줍니다.
 
 인터넷을 끈 상태에서 `npm run xdr:run -- <moduleKey>` 를 돌려도 같은 결과가 나오면 심판에서도 같은 결과가 나옵니다.
+
+## 대응 및 프라이버시
+
+각 모듈의 `read-alerts.mjs`는 timestamp, source address, account, rule level, description, alert id만 뽑고 비밀처럼 보이는 값과 긴 토큰은 가립니다. 직접 실행은 `node xdr/<moduleKey>/read-alerts.mjs <moduleKey>`이며, 한 줄당 한 경보입니다.
+
+`patterns.json`은 MITRE ATT&CK와 탐지 조건을 적고, `decide.mjs`는 import와 파일 I/O가 없는 독립 판정기입니다. 확신도 0.85 이상만 block, 0.5 이상은 alert, 그 아래는 record로 운용합니다.
+
+`npm run xdr:run -- <moduleKey>`는 판정 결과를 생성합니다. `npm run xdr:respond -- <moduleKey>`는 block 후보를 15분 만료·근거 경보 id가 있는 `deny-rules.json`으로 내보내고, 최소 필드만 `xdr/alerts.log`에 기록합니다. `src/xdr-deny-rules.mjs`의 `applyXdrDenyRules`는 기존 기반 결정 뒤에 활성 임시 차단 규칙을 적용하는 어댑터이며, 만료·불일치 규칙은 기반 결정을 바꾸지 않습니다. 이 연습은 실제 운영 방화벽이나 계정을 변경하지 않습니다.
+
+`npm run xdr:test`는 여섯 모듈의 형식, 분기, 낮은 심각도 이벤트 비차단, 만료 규칙, ZTNA 어댑터 일치를 자체 점검합니다.
