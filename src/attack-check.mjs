@@ -6,6 +6,7 @@ export async function runAttackChecks(config) {
   if (config.step === 4) return checkStageFour(config);
   if (config.step === 5) return checkStageFive(config);
 if (config.step === 6) return checkStageSix();
+    if (config.step === 7) return checkStageSeven();
 
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
@@ -194,6 +195,44 @@ async function checkStageSix() {
     };
   });
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+async function checkStageSeven() {
+  const [{ checkDecider }, { decide, RULE_IDS }] = await Promise.all([
+    import('../scripts/decider-test.mjs'),
+    import('./decider.mjs'),
+  ]);
+  const checks = await checkDecider({ decide, ruleIds: RULE_IDS });
+  const cases = [
+    { attackId: 'registered_device_allow', expected: '등록 기기의 정상 가상 요청은 allow' },
+    { attackId: 'unregistered_device_denied', expected: '미등록 기기의 가상 요청은 deny' },
+    { attackId: 'composite_access_step_up', expected: '복합 이상 접속은 재확인 전 step_up' },
+    { attackId: 'verified_step_up_allow', expected: '재확인한 복합 이상 접속은 allow' },
+  ];
+  return checks.map((check, index) => ({
+    attackId: cases[index]?.attackId ?? 'step_up_fixture_unexpected',
+    expected: cases[index]?.expected ?? '7단계 가상 사례 4개',
+    observed: check.passed ? cases[index]?.expected + ' 확인' : check.name + ' 자체 점검 실패',
+  }));
+}
+
+
 
 
 
