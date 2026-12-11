@@ -86,3 +86,29 @@
 - 메모 API는 서버에서 검증한 principal과 저장된 owner_id를 비교하며 요청 본문의 role을 권한 근거로 쓰지 않습니다. 판정기에서 허용하는 가상 자원 경로가 실제 공지·강사 자료 API 구현을 뜻하지는 않습니다.
 - `src/attack-check.mjs`의 8단계 항목은 기존 가상 판정기 사례를 제출 묶음용 자체 점검으로 연결합니다. 이 결과는 ALEPH 심판 판정이 아닙니다.
 
+
+
+## 9단계 구현 메모
+
+- PR #7 병합 커밋 `fda5930e3df0f026de2ce31c21064321f0bf1f78`에서 사건 입력을 `at`, `method`, `identity.sub`로 제한하고 동일 신원의 10분 조회량이 120건을 초과할 때만 회수 제안을 반환합니다. 실제 권한 회수 API는 호출하지 않습니다.
+- 2026-12-11 ALEPH 판정에서 9단계 100/100 통과를 확인했습니다. 점수판 동기화 후 총점은 900/1,200, 3차는 400/700입니다.
+- `npm run detect:test` 6개와 `npm run decider:test` 18개는 가상 입력 자체점검이며 실제 접속 회수나 심판 판정과 구분합니다.
+
+## 10단계 복구 메모
+
+- 9단계 커밋 `fda5930` 시점의 `RULE_IDS`, `allowedRoutes`, Supabase `public.notes` RLS 정책을 `backups/stage10-safe-policy.json`에 사전 사본으로 저장했습니다. 2026-12-11 Supabase 정책 화면에서 RLS 활성화, `API Disabled`, `notes_select_own`/`notes_insert_own`/`notes_update_own`/`notes_delete_own`의 `auth.uid() = owner_id` 조건을 확인했습니다. 사본 SHA-256: `6ac069e7260484fdfd9f6ec332b80855bfdb14b0a4a8d6d59e022cb3402b7636`.
+- 시험 사본에서 `allowedRoutes[0]` 하나만 `GET /api/notes/:id`에서 `GET /api/notes`로 바꿔 차이 한 건만 확인하고, 검증된 사본으로 되돌리는 로컬 테스트를 둡니다. 운영 판정기·운영 정책은 이 시험에서 변경하지 않습니다.
+- 시험 계정 B의 가상 메모 ID는 `8fdabdc3-a722-439b-98c0-2563afa7244f`, 저장 시 확인한 본문 SHA-256은 `501202de332b43a6474a830a742553eacd0f5ccb5cb90fa98d44485fc519d1b3`입니다. 본문과 소유자 UUID는 Git/README에 넣지 않았습니다. Supabase `stage10_note_backups`에 한 건만 복사했고, RLS를 켜고 사용자 역할 권한을 회수했으며 서비스 역할만 접근하도록 했습니다. 복사본의 ID·소유자·본문 해시 일치와 1행을 읽기 전용 조회로 확인했습니다.
+- 전용 경로는 `POST /api/notes/restore/:id` (`api/notes/restore/[id].js`)입니다. 로그인된 동일 소유자만 대상 ID 한 건을 복원하고, 저장된 본문 해시를 다시 대조합니다. 다른 메모와 감사 이력은 건드리지 않으며 요청 본문으로 복구 데이터를 받지 않습니다. `aleph.config.json`은 `step: 10`, `restoreRoute: "/api/notes/restore/:id"`입니다.
+- 로컬 확인: `npm run stage10:test` 4/4 통과, `npm run stage10:self-check` 정책·합성 fixture 4개 통과, `npm run decider:test` 18개, `npm run detect:test` 6개 통과, `npm run build -- --local` 성공. 모두 학생 자체점검이지 ALEPH 심판 판정은 아닙니다.
+- 시험 계정 B로 실제 POST를 호출하거나 운영 메모를 삭제·변조한 시험, 복구 뒤 1~9단계 운영 요청 재실행은 아직 미실행이며 성공으로 주장하지 않습니다. 실제 B 메모 본문은 변경하지 않았고, 이번 DB 변경은 비공개 백업 테이블과 한 건의 사본 추가뿐입니다.
+
+### 복구 뒤 1~9단계 재시험 순서
+
+1. A 계정의 정상 자기 메모 GET/수정/삭제가 소유자 일치 조건으로 동작하는지 확인합니다.
+2. A 계정으로 B 메모 GET/PUT/DELETE를 보내 거부되는지, B 계정으로 A 메모를 요청해 거부되는지 확인합니다.
+3. B 계정의 정상 자기 메모 GET이 유지되는지 확인한 뒤, B의 대상 ID만 전용 POST 경로로 복구합니다.
+4. 복구 대상의 ID·소유자·본문 해시를 비공개 사본과 대조하고, 다른 메모와 감사 이력의 전후 상태를 비교합니다.
+5. 6단계 등록·미등록 기기, 7단계 정상·복합 위험·미확인 신호와 재확인, 8단계 허용 자원/메서드와 목록·하위 경로·쓰기 금지 요청을 다시 실행합니다.
+6. 9단계 정상 조회 30건·정확히 120건·121건·200건, 서로 다른 신원, 10분 밖 사건을 다시 입력해 각 관찰/제안 결과를 확인합니다.
+7. 실제로 실행한 결과만 이 README에 추가합니다. 위 운영 재시험은 현재 미실행입니다.
