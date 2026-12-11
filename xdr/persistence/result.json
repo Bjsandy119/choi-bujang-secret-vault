@@ -1,0 +1,155 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "persistence",
+  "decisions": [
+    {
+      "alertId": "ps-01",
+      "action": "block",
+      "confidence": 0.93,
+      "reason": "high-severity-persistence-rule"
+    },
+    {
+      "alertId": "ps-02",
+      "action": "block",
+      "confidence": 0.93,
+      "reason": "persistence-indicator-high-severity"
+    },
+    {
+      "alertId": "ps-03",
+      "action": "alert",
+      "confidence": 0.69,
+      "reason": "possible-persistence-needs-review"
+    },
+    {
+      "alertId": "ps-04",
+      "action": "block",
+      "confidence": 0.93,
+      "reason": "high-severity-persistence-rule"
+    },
+    {
+      "alertId": "ps-05",
+      "action": "alert",
+      "confidence": 0.69,
+      "reason": "possible-persistence-needs-review"
+    },
+    {
+      "alertId": "ps-06",
+      "action": "block",
+      "confidence": 0.93,
+      "reason": "high-severity-persistence-rule"
+    },
+    {
+      "alertId": "ps-07",
+      "action": "alert",
+      "confidence": 0.69,
+      "reason": "possible-persistence-needs-review"
+    },
+    {
+      "alertId": "ps-08",
+      "action": "block",
+      "confidence": 0.93,
+      "reason": "high-severity-persistence-rule"
+    },
+    {
+      "alertId": "ps-09",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-10",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-11",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-12",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-13",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-14",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-15",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-16",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-17",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-18",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-19",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-20",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-21",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-22",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-23",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    },
+    {
+      "alertId": "ps-24",
+      "action": "record",
+      "confidence": 0.14,
+      "reason": "below-persistence-threshold"
+    }
+  ],
+  "counts": {
+    "block": 5,
+    "alert": 3,
+    "record": 16
+  }
+}
