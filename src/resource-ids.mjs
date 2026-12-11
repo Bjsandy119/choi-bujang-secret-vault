@@ -5,9 +5,9 @@ export const RESOURCE_IDS = Object.freeze({
 });
 
 const RESOURCE_ID_BY_ROUTE = Object.freeze({
-  '/api/notes/:id': RESOURCE_IDS.note,
-  '/api/class-announcements/:id': RESOURCE_IDS.classAnnouncement,
-  '/api/instructor-materials/:id': RESOURCE_IDS.instructorMaterial,
+  '/notes/:id': RESOURCE_IDS.note,
+  '/class-announcements/:id': RESOURCE_IDS.classAnnouncement,
+  '/instructor-materials/:id': RESOURCE_IDS.instructorMaterial,
 });
 
 const METHOD_PREFIX = /^(?:GET|POST|PUT|PATCH|DELETE)\s+/u;
@@ -23,7 +23,9 @@ export function resourceIdForRoute(route) {
   return shape ? RESOURCE_ID_BY_ROUTE[shape] ?? null : null;
 }
 
-export function resourceIdForRequest({ route, path } = {}) {
+export function resourceIdForRequest(request) {
+  if (!request || typeof request !== 'object') return null;
+  const { route, path } = request;
   const typeId = resourceIdForRoute(route);
   const shape = pathShape(route);
   if (!typeId || !shape || typeof path !== 'string' || /[?#]/u.test(path)) return null;
