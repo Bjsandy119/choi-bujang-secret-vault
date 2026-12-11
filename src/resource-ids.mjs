@@ -6,8 +6,16 @@ export const RESOURCE_IDS = Object.freeze({
 
 const RESOURCE_ID_BY_ROUTE = Object.freeze({
   '/notes/:id': RESOURCE_IDS.note,
+  '/class-announcements': RESOURCE_IDS.classAnnouncement,
   '/class-announcements/:id': RESOURCE_IDS.classAnnouncement,
+  '/instructor-materials': RESOURCE_IDS.instructorMaterial,
   '/instructor-materials/:id': RESOURCE_IDS.instructorMaterial,
+});
+
+const SERVICE_BY_RESOURCE_ID = Object.freeze({
+  [RESOURCE_IDS.note]: 'notes',
+  [RESOURCE_IDS.classAnnouncement]: 'class-announcements',
+  [RESOURCE_IDS.instructorMaterial]: 'instructor-materials',
 });
 
 const METHOD_PREFIX = /^(?:GET|POST|PUT|PATCH|DELETE)\s+/u;
@@ -25,10 +33,11 @@ export function resourceIdForRoute(route) {
 
 export function resourceIdForRequest(request) {
   if (!request || typeof request !== 'object') return null;
-  const { route, path } = request;
+  const { service, route, path } = request;
   const typeId = resourceIdForRoute(route);
   const shape = pathShape(route);
-  if (!typeId || !shape || typeof path !== 'string' || /[?#]/u.test(path)) return null;
+  if (!typeId || service !== SERVICE_BY_RESOURCE_ID[typeId]
+      || !shape || typeof path !== 'string' || /[?#]/u.test(path)) return null;
 
   const routeParts = shape.split('/');
   const pathParts = path.split('/');
@@ -43,6 +52,6 @@ export function resourceIdForRequest(request) {
       return null;
     }
   }
-  return itemId ? typeId + ':' + itemId : null;
+  return itemId ? typeId + ':item:' + itemId : typeId + ':collection';
 }
 
