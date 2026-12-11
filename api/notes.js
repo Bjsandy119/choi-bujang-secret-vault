@@ -27,7 +27,10 @@ export default async function handler(request, response) {
   } catch {
     return response.status(503).json({ error: 'AUTH_VERIFICATION_UNAVAILABLE' });
   }
-  if (principal?.kind !== 'student') return response.status(401).json({ error: 'AUTH_REQUIRED' });
+  // Only a verified student principal may read or create notes; request.body.role is ignored.
+  if (principal?.kind !== 'student' || !UUID.test(principal.userId ?? '')) {
+    return response.status(401).json({ error: 'AUTH_REQUIRED' });
+  }
   const supabase = createClient(supabaseUrl, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
