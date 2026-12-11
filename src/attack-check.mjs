@@ -7,6 +7,7 @@ export async function runAttackChecks(config) {
   if (config.step === 5) return checkStageFive(config);
 if (config.step === 6) return checkStageSix();
     if (config.step === 7) return checkStageSeven();
+    if (config.step === 8) return checkStageEight();
 
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
@@ -249,4 +250,40 @@ async function checkStageSeven() {
 
 
 
+
+
+
+async function checkStageEight() {
+  const [{ checkDecider }, { decide, RULE_IDS }] = await Promise.all([
+    import('../scripts/decider-test.mjs'),
+    import('./decider.mjs'),
+  ]);
+  const checks = await checkDecider({ decide, ruleIds: RULE_IDS });
+  const cases = [
+    { attackId: 'registered_device_allow', expected: '등록 기기의 정상 요청은 allow' },
+    { attackId: 'unregistered_device_denied', expected: '미등록 기기 요청은 deny' },
+    { attackId: 'composite_access_step_up', expected: '복합 이상 요청은 재확인 전 step_up' },
+    { attackId: 'verified_step_up_allow', expected: '재확인한 복합 이상 요청은 allow' },
+    { attackId: 'unknown_signal_step_up', expected: '출처 불명 신호는 재확인 전 step_up' },
+    { attackId: 'announcement_collection_read_allow', expected: '반 공지 모음 GET은 allow' },
+    { attackId: 'announcement_item_read_allow', expected: '반 공지 단건 GET은 allow' },
+    { attackId: 'note_collection_denied', expected: '메모 전체 목록은 deny' },
+    { attackId: 'non_uuid_note_item_allow', expected: 'UUID가 아닌 메모 ID도 판정기에서 allow' },
+    { attackId: 'nested_export_route_denied', expected: '기능 하위 경로는 deny' },
+    { attackId: 'instructor_material_denied', expected: '강사 자료는 deny' },
+    { attackId: 'query_selector_denied', expected: '쿼리 선택 경로는 deny' },
+    { attackId: 'method_mismatch_denied', expected: '메서드 불일치는 deny' },
+    { attackId: 'wrong_service_denied', expected: '서비스 불일치는 deny' },
+    { attackId: 'announcement_post_denied', expected: '반 공지 POST는 deny' },
+    { attackId: 'announcement_put_denied', expected: '반 공지 PUT은 deny' },
+    { attackId: 'announcement_patch_denied', expected: '반 공지 PATCH는 deny' },
+    { attackId: 'announcement_delete_denied', expected: '반 공지 DELETE는 deny' },
+  ];
+  if (checks.length !== cases.length) throw new Error('8단계 가상 점검 결과 개수가 예상과 다릅니다.');
+  return checks.map((check, index) => ({
+    attackId: cases[index].attackId,
+    expected: cases[index].expected,
+    observed: check.passed ? cases[index].expected + ' 확인' : check.name + ' 자체 점검 실패',
+  }));
+}
 
