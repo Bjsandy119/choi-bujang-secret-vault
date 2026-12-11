@@ -1,0 +1,179 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "brute-force",
+  "decisions": [
+    {
+      "alertId": "bf-01",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "failure-burst-and-high-severity"
+    },
+    {
+      "alertId": "bf-02",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "failure-burst-and-high-severity"
+    },
+    {
+      "alertId": "bf-03",
+      "action": "alert",
+      "confidence": 0.72,
+      "reason": "ambiguous-login-burst"
+    },
+    {
+      "alertId": "bf-04",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "failure-burst-and-high-severity"
+    },
+    {
+      "alertId": "bf-05",
+      "action": "alert",
+      "confidence": 0.72,
+      "reason": "ambiguous-login-burst"
+    },
+    {
+      "alertId": "bf-06",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "failure-burst-and-high-severity"
+    },
+    {
+      "alertId": "bf-07",
+      "action": "alert",
+      "confidence": 0.72,
+      "reason": "ambiguous-login-burst"
+    },
+    {
+      "alertId": "bf-08",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "failure-burst-and-high-severity"
+    },
+    {
+      "alertId": "bf-09",
+      "action": "alert",
+      "confidence": 0.72,
+      "reason": "ambiguous-login-burst"
+    },
+    {
+      "alertId": "bf-10",
+      "action": "block",
+      "confidence": 0.96,
+      "reason": "failure-burst-and-high-severity"
+    },
+    {
+      "alertId": "bf-11",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-12",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-13",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-14",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-15",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-16",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-17",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-18",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-19",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-20",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-21",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-22",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-23",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-24",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-25",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-26",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-27",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    },
+    {
+      "alertId": "bf-28",
+      "action": "record",
+      "confidence": 0.18,
+      "reason": "below-brute-force-threshold"
+    }
+  ],
+  "counts": {
+    "block": 6,
+    "alert": 4,
+    "record": 18
+  }
+}
