@@ -17,7 +17,8 @@ export function decide(alert) {
   const failedAttempt=/실패/iu.test(text)&&unusual;
   const commandChannelRepeat=PATTERNS.commandChannel.test(text)&&count>=3;
   const partialArchive=PATTERNS.archive.test(text)&&unusual&&/일부만|부분/iu.test(text)&&bytes>0;
+  const readBurstThenTransfer=/자료\s*20건.{0,24}전송은\s*1건/iu.test(text)&&bytes>0;
   const moderateUnusual=unusual&&destination&&(bytes>0||count>0||files>0);
-  if (level>=5&&(failedAttempt||commandChannelRepeat||partialArchive||moderateUnusual)) return {action:'alert',confidence:0.61,reason:'unusual-or-incomplete-external-transfer-needs-review'};
+  if (level>=5&&(failedAttempt||commandChannelRepeat||partialArchive||readBurstThenTransfer||moderateUnusual)) return {action:'alert',confidence:0.61,reason:'unusual-or-incomplete-external-transfer-needs-review'};
   return {action:'record',confidence:0.16,reason:'no-material-exfiltration-pattern'};
-}
+    }
