@@ -13,6 +13,9 @@ export function decide(alert) {
   const cancelled=/취소|취소됐/iu.test(text);
   const clear=(groupChange&&(remoteOrOdd||count>=2||(command&&immediateCorrelation))) || (command&&remoteOrOdd) || (elevation&&remoteOrOdd) || PATTERNS.otherAccount.test(text);
   if (level>=10 && clear) return {action:'block',confidence:0.93,reason:'correlated-privilege-escalation-evidence'};
-  if (level>=5 && !cancelled && (elevation||command||groupChange)) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
+  const failedCommand=command&&/실패/iu.test(text);
+  const isolatedElevation=elevation&&!cancelled;
+  if (level>=5 && (failedCommand||isolatedElevation)) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
   return {action:'record',confidence:0.16,reason:'no-material-privilege-change'};
 }
+
