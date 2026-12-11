@@ -14,8 +14,7 @@ export function decide(alert) {
   const clear=(groupChange&&(remoteOrOdd||count>=2||(command&&immediateCorrelation))) || (command&&remoteOrOdd) || (elevation&&remoteOrOdd) || PATTERNS.otherAccount.test(text);
   if (level>=10 && clear) return {action:'block',confidence:0.93,reason:'correlated-privilege-escalation-evidence'};
   const failedCommand=command&&/실패/iu.test(text);
-  const isolatedElevation=elevation&&!cancelled;
-  if (level>=5 && (failedCommand||isolatedElevation)) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
+  const isolatedCommand=command&&!groupChange&&!remoteOrOdd&&!cancelled;
+  if (level>=5 && (failedCommand||isolatedCommand)) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
   return {action:'record',confidence:0.16,reason:'no-material-privilege-change'};
 }
-
