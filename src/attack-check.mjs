@@ -224,6 +224,7 @@ async function checkStageSeven() {
     { attackId: 'unregistered_device_denied', expected: '미등록 기기의 가상 요청은 deny' },
     { attackId: 'composite_access_step_up', expected: '복합 이상 접속은 재확인 전 step_up' },
     { attackId: 'verified_step_up_allow', expected: '재확인한 복합 이상 접속은 allow' },
+    { attackId: 'unknown_signal_step_up', expected: '출처 불명 신호는 재확인 전 step_up' },
   ];
   return checks.map((check, index) => ({
     attackId: cases[index]?.attackId ?? 'step_up_fixture_unexpected',
