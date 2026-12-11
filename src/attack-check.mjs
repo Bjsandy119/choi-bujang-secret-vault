@@ -10,6 +10,7 @@ if (config.step === 6) return checkStageSix();
     if (config.step === 8) return checkStageEight();
     if (config.step === 9) return checkStageNine();
     if (config.step === 10) return checkStageTen();
+    if (config.step === 12) return checkStageTwelve();
 
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
@@ -339,4 +340,19 @@ async function checkStageNine() {
 async function checkStageTen() {
   const { runStageTenSelfCheck } = await import('../scripts/stage10-self-check.mjs');
   return runStageTenSelfCheck();
+}
+
+async function checkStageTwelve() {
+  const { buildRecoveryRoomSnapshot } = await import('./recovery-room.mjs');
+  const report = buildRecoveryRoomSnapshot({
+    requestId: 'local-stage12-self-check', observedAt: new Date().toISOString(), step: 12,
+    device: { status: 'unregistered', registered: false },
+    recovery: { status: 'empty', count: 0 }, detection: { action: 'observe' },
+  });
+  return [
+    { attackId: 'recovery_room_no_private_values', expected: '메모·소유자·지문 데이터 미노출',
+      observed: report.recovery.contentExposed === false && report.recovery.identifiersExposed === false ? '로컬 요약 계약 확인' : '자체 점검 실패' },
+    { attackId: 'final_assault_not_fabricated', expected: '41종 시험은 미실행 상태로 표시',
+      observed: report.finalAssault.studentRunStatus === 'not_run_by_student' ? 'not_run_by_student 확인' : '자체 점검 실패' },
+  ];
 }
