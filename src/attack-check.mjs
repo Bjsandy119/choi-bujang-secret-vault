@@ -8,6 +8,7 @@ export async function runAttackChecks(config) {
 if (config.step === 6) return checkStageSix();
     if (config.step === 7) return checkStageSeven();
     if (config.step === 8) return checkStageEight();
+    if (config.step === 9) return checkStageNine();
 
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
@@ -286,4 +287,49 @@ async function checkStageEight() {
     observed: check.passed ? cases[index].expected + ' 확인' : check.name + ' 자체 점검 실패',
   }));
 }
+
+
+
+
+async function checkStageNine() {
+  const [{ checkDetection }, { detect }] = await Promise.all([
+    import('../scripts/detect-test.mjs'),
+    import('./detect.mjs'),
+  ]);
+  const checks = await checkDetection(detect);
+  const cases = [
+    { attackId: 'normal_reads_observe', expected: '정상 조회 30건은 observe' },
+    { attackId: 'exact_read_threshold_observe', expected: '10분 안에 정확히 120건은 observe' },
+    { attackId: 'over_read_threshold_propose', expected: '10분 안에 121건은 회수 제안' },
+    { attackId: 'large_burst_propose', expected: '폭주 조회 200건은 회수 제안' },
+    { attackId: 'subjects_not_aggregated', expected: '서로 다른 사용자는 합산하지 않음' },
+    { attackId: 'outside_window_not_aggregated', expected: '10분 밖의 사건은 합산하지 않음' },
+  ];
+  if (checks.length !== cases.length) throw new Error('9단계 가상 탐지 점검 결과 개수가 예상과 다릅니다.');
+  return checks.map((check, index) => ({
+    attackId: cases[index].attackId,
+    expected: cases[index].expected,
+    observed: check.passed ? cases[index].expected + ' 확인' : check.name + ' 자체 점검 실패',
+  }));
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
