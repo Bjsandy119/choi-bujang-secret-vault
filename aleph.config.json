@@ -1,7 +1,7 @@
 {
   "step": 12,
   "repoUrl": "https://github.com/Bjsandy119/choi-bujang-secret-vault",
-  "publicAppUrl": "https://choi-bujang-secret-vault-beta-lake.vercel.app",
+  "publicAppUrl": "https://choi-bujang-secret-vault-7bci8h76u-bjsandy119.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
   "judgeIssuer": "https://aleph-judge-production.up.railway.app/defense/judge",
   "identityProvider": {
