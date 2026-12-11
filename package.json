@@ -10,6 +10,9 @@
     "decider:test": "node scripts/decider-test.mjs",
     "detect:test": "node scripts/detect-test.mjs",
     "fixture:7": "node scripts/fixture-7.mjs",
+    "stage10:policy": "node scripts/stage10-policy-backup.mjs",
+    "stage10:test": "node --test test/stage10.test.mjs",
+    "stage10:self-check": "node scripts/stage10-self-check.mjs",
     "xdr:run": "node scripts/xdr-run.mjs"
   },
   "engines": {

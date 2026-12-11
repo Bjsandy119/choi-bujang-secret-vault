@@ -1,0 +1,60 @@
+{
+  "schema": "byteback.safe-policy.v1",
+  "policy": {
+    "allowedRoutes": [
+      "GET /api/notes/:id",
+      "PUT /api/notes/:id",
+      "DELETE /api/notes/:id",
+      "GET /api/class-announcements",
+      "GET /api/class-announcements/:id",
+      "POST /api/auth/login",
+      "GET /api/auth/session",
+      "POST /api/auth/logout"
+    ],
+    "databasePolicy": {
+      "customDataApiPermissions": true,
+      "dataApiStatus": "API Disabled",
+      "policies": [
+        {
+          "check": null,
+          "command": "SELECT",
+          "name": "notes_select_own",
+          "role": "authenticated",
+          "using": "(auth.uid() = owner_id)"
+        },
+        {
+          "check": "(auth.uid() = owner_id)",
+          "command": "INSERT",
+          "name": "notes_insert_own",
+          "role": "authenticated",
+          "using": null
+        },
+        {
+          "check": "(auth.uid() = owner_id)",
+          "command": "UPDATE",
+          "name": "notes_update_own",
+          "role": "authenticated",
+          "using": "(auth.uid() = owner_id)"
+        },
+        {
+          "check": null,
+          "command": "DELETE",
+          "name": "notes_delete_own",
+          "role": "authenticated",
+          "using": "(auth.uid() = owner_id)"
+        }
+      ],
+      "rlsEnabled": true,
+      "table": "public.notes"
+    },
+    "deciderRules": [
+      "device_registered",
+      "step_up_required",
+      "resource_scope"
+    ],
+    "sourceStep": 9
+  },
+  "sha256": "6ac069e7260484fdfd9f6ec332b80855bfdb14b0a4a8d6d59e022cb3402b7636",
+  "capturedAt": "2026-12-11T04:13:35.187Z",
+  "sourceCommit": "fda5930e3df0f026de2ce31c21064321f0bf1f78"
+}
