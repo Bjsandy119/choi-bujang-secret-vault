@@ -1,5 +1,5 @@
 {
-  "step": 10,
+  "step": 11,
   "repoUrl": "https://github.com/Bjsandy119/choi-bujang-secret-vault",
   "publicAppUrl": "https://choi-bujang-secret-vault-beta-lake.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
@@ -20,7 +20,9 @@
     "DELETE /api/management/instructor-announcements/:id",
     "POST /api/auth/login",
     "GET /api/auth/session",
-    "POST /api/auth/logout"
+    "POST /api/auth/logout",
+    "GET /api/device-approval",
+    "POST /api/device-approval"
   ],
   "originalApiUrl": "https://mmrpzyjultknjyusjiqw.supabase.co/rest/v1/notes",
   "restoreRoute": "/api/notes/restore/:id"

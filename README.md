@@ -113,3 +113,12 @@
 5. 6단계 등록·미등록 기기, 7단계 정상·복합 위험·미확인 신호와 재확인, 8단계 허용 자원/메서드와 목록·하위 경로·쓰기 금지 요청을 다시 실행합니다.
 6. 9단계 정상 조회 30건·정확히 120건·121건·200건, 서로 다른 신원, 10분 밖 사건을 다시 입력해 각 관찰/제안 결과를 확인합니다.
 7. 실제로 실행한 결과만 이 README에 추가합니다. 위 운영 재시험은 현재 미실행입니다.
+
+
+## 11단계 · 나만의 접속 앱
+
+- `public/manifest.webmanifest`에 앱 이름·시작 경로·테마를 두고, 오프라인에서는 서버 승인이 불가능해 자료를 열 수 없다고 안내합니다. 서비스 워커·오프라인 자료 캐시는 두지 않습니다.
+- 로그인 뒤 `GET /api/device-approval`로 서버 등록 상태를 확인합니다. `POST /api/device-approval`는 승인 요청만 만들며, 버튼이나 브라우저 저장값으로 승인하지 않습니다. 서버가 승인 상태를 확인한 뒤에만 기존 자료 화면과 메모 API를 엽니다.
+- 기기 표시는 브라우저의 로컬 저장소에 키·토큰을 쓰지 않습니다. 서버는 User-Agent와 언어 헤더를 비밀키로 HMAC 처리해 DB에 지문만 보관합니다. 이 값은 신원 증명이 아니며, 실제 승인 여부는 서버 전용 `device_approvals` 행의 `approved_at`에 달려 있습니다.
+- Supabase에 `supabase/stage11-device-approval.sql`을 적용하면 비공개 RLS 테이블과 service-role 승인 함수를 만듭니다. 승인 요청은 관리자가 서버 전용 절차로 처리합니다. 이 작업에서는 실제 학생 계정의 승인이나 자료 읽기 요청을 실행하지 않았습니다.
+- 확인: `npm run stage11:test`, `npm run decider:test`, `npm run stage10:test`, `npm run stage10:self-check`, `npm run build -- --local`, `npm run bundle`.

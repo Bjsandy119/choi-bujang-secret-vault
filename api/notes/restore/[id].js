@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../../../src/verify-login.mjs';
 import { authorizationForRequest } from '../../../src/auth-cookie.mjs';
+import { deviceFingerprintHash, findDeviceApproval } from '../../../src/device-approval.mjs';
 import config from '../../../aleph.config.json' with { type: 'json' };
 import { noteRowFromBackup, verifyNoteBackup } from '../../../src/note-recovery.mjs';
 import { STAGE10_NOTE_BACKUP_TABLE, STAGE10_RESTORE_TARGET_ID } from '../../../src/stage10-restore-target.mjs';
@@ -41,6 +42,9 @@ export default async function handler(request, response) {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
   try {
+    const deviceHash = deviceFingerprintHash(request, process.env.DEVICE_FINGERPRINT_SECRET || secretKey);
+    const device = await findDeviceApproval(supabase, principal.userId, deviceHash);
+    if (!device.registered) return response.status(403).json({ error: 'DEVICE_NOT_REGISTERED', status: device.status });
     const { data: backupRow, error: backupError } = await supabase.from(STAGE10_NOTE_BACKUP_TABLE)
       .select('public_id,owner_id,title,content,content_sha256').eq('public_id', id).maybeSingle();
     if (backupError) return response.status(500).json({ error: 'BACKUP_UNAVAILABLE' });

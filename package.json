@@ -16,7 +16,8 @@
     "stage10:self-check": "node scripts/stage10-self-check.mjs",
     "xdr:run": "node scripts/xdr-run.mjs",
     "xdr:respond": "node scripts/xdr-respond.mjs",
-    "xdr:test": "node scripts/xdr-self-check.mjs"
+    "xdr:test": "node scripts/xdr-self-check.mjs",
+    "stage11:test": "node --test test/stage11-device-approval.test.mjs"
   },
   "engines": {
     "node": ">=22"

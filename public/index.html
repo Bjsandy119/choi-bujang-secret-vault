@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>BYTE BACK | 로그인 자료실</title>
+      <title>BYTE BACK | 안전 기기 승인 자료실</title>
+    <meta name="theme-color" content="#101a28">
+    <link rel="manifest" href="/manifest.webmanifest">
         <style>
             :root { color-scheme: dark; font-family: system-ui, sans-serif; }
                 body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -39,7 +41,9 @@
                                                                                                                                               </form>
                                                                                                                                                     <button id="logout" class="secondary" type="button" hidden>로그아웃</button>
                                                                                                                                                         </section>
-                                                                                                                                                            <p id="status" role="status" aria-live="polite">로그인하면 내 메모를 불러옵니다.</p>
+                                                                                                                                                            <section id="offline-guidance" class="panel" aria-labelledby="offline-title"><h2 id="offline-title">오프라인 안내</h2><p>오프라인에서는 서버가 세션과 기기 승인을 확인할 수 없어 보호 자료를 열 수 없습니다. 앱 설치 표시는 기기 승인이나 자료 접근 권한을 뜻하지 않습니다.</p></section>
+    <section id="device-panel" class="panel" aria-labelledby="device-title" hidden><h2 id="device-title">기기 승인 상태</h2><p id="device-status" role="status" aria-live="polite">서버 확인 전에는 보호 자료를 표시하지 않습니다.</p><button id="request-device" type="button" hidden>기기 승인 요청</button></section>
+    <p id="status" role="status" aria-live="polite">로그인하면 서버에서 기기 승인 상태를 확인합니다.</p>
                                                                                                                                                                 <section id="notes-panel" hidden>
                                                                                                                                                                       <h2>내 가상 메모</h2>
                                                                                                                                                                             <form id="note-form">
@@ -54,16 +58,27 @@
 const loginForm = document.querySelector('#login-form');
 const logoutButton = document.querySelector('#logout');
 const notesPanel = document.querySelector('#notes-panel');
+const devicePanel = document.querySelector('#device-panel');
+const deviceStatusText = document.querySelector('#device-status');
+const requestDeviceButton = document.querySelector('#request-device');
 const list = document.querySelector('#notes');
 const status = document.querySelector('#status');
 let session = null;
+let deviceStatus = null;
 const showStatus = (message) => { status.textContent = message; };
 const renderSession = () => {
   const signedIn = Boolean(session?.id);
+  const approved = signedIn && deviceStatus?.registered === true && deviceStatus?.status === 'approved';
   loginForm.hidden = signedIn;
   logoutButton.hidden = !signedIn;
-  notesPanel.hidden = !signedIn;
-  if (!signedIn) list.replaceChildren();
+  devicePanel.hidden = !signedIn;
+  notesPanel.hidden = !approved;
+  requestDeviceButton.hidden = !signedIn || deviceStatus?.status !== 'unregistered';
+  if (deviceStatusText) {
+    const messages = { approved: '서버가 이 기기를 등록 기기로 확인했습니다. 보호 자료를 확인할 수 있습니다.', pending: '기기 승인 요청이 접수되었습니다. 서버가 승인하기 전까지 보호 자료는 표시되지 않습니다.', denied: '기기 승인이 거부되었습니다. 관리자 확인 전까지 보호 자료는 표시되지 않습니다.', unregistered: '이 기기는 아직 등록되지 않았습니다. 요청 버튼은 승인을 부여하지 않습니다.', unavailable: '서버에서 기기 상태를 확인할 수 없습니다. 보호 자료는 표시되지 않습니다.' };
+    deviceStatusText.textContent = signedIn ? (messages[deviceStatus?.status] ?? messages.unavailable) : '로그인하면 서버가 기기 승인 상태를 확인합니다.';
+  }
+  if (!approved) list.replaceChildren();
 };
 async function requestApi(path, method = 'GET', payload) {
   const headers = { Accept: 'application/json' };
@@ -119,8 +134,33 @@ function renderNotes(notes) {
     return item;
   }));
 }
+async function refreshDeviceApproval() {
+  if (!session?.id) { deviceStatus = null; renderSession(); return null; }
+  try {
+    const result = await requestApi('/api/device-approval');
+    if (!['approved', 'pending', 'denied', 'unregistered'].includes(result.status) || typeof result.registered !== 'boolean') throw new Error('INVALID_DEVICE_STATUS');
+    deviceStatus = result;
+  } catch {
+    deviceStatus = { status: 'unavailable', registered: false };
+    showStatus('기기 승인 상태를 확인할 수 없습니다. 보호 자료는 표시하지 않습니다.');
+  }
+  renderSession();
+  return deviceStatus;
+}
+requestDeviceButton.addEventListener('click', async () => {
+  requestDeviceButton.disabled = true;
+  showStatus('서버에 기기 승인 요청을 보내고 있습니다. 요청 버튼만으로 승인되지는 않습니다.');
+  try {
+    deviceStatus = await requestApi('/api/device-approval', 'POST', {});
+    renderSession();
+    if (deviceStatus.registered === true && deviceStatus.status === 'approved') await loadNotes();
+    else showStatus('승인 요청을 서버에 전달했습니다. 서버 승인 전에는 보호 자료가 표시되지 않습니다.');
+  } catch { showStatus('기기 승인 요청을 완료하지 못했습니다. 보호 자료는 표시되지 않습니다.'); }
+  finally { requestDeviceButton.disabled = false; }
+});
 async function loadNotes() {
   if (!session?.id) return;
+  if (deviceStatus?.registered !== true || deviceStatus?.status !== 'approved') { renderSession(); return; }
   try {
     const data = await requestApi('/api/notes');
     if (!Array.isArray(data.notes)) throw new Error('INVALID_NOTES_RESPONSE');
@@ -145,8 +185,10 @@ loginForm.addEventListener('submit', async (event) => {
       password: document.querySelector('#password').value,
     });
     session = result.user ?? null;
+    deviceStatus = null;
     renderSession();
-    await loadNotes();
+    await refreshDeviceApproval();
+    if (deviceStatus?.registered === true) await loadNotes();
     document.querySelector('#password').value = '';
   } catch (error) { showStatus('로그인 실패: ' + error.message); }
 });
@@ -154,6 +196,7 @@ logoutButton.addEventListener('click', async () => {
   try {
     await requestApi('/api/auth/logout', 'POST');
     session = null;
+    deviceStatus = null;
     renderSession();
     showStatus('로그아웃했습니다. 메모 API에는 로그인 없이 접근할 수 없습니다.');
   } catch (error) { showStatus('로그아웃 실패: ' + error.message); }
@@ -173,8 +216,12 @@ document.querySelector('#note-form').addEventListener('submit', async (event) =>
 try {
   const result = await requestApi('/api/auth/session');
   session = result.user ?? null;
+  deviceStatus = null;
   renderSession();
-  if (session) await loadNotes();
+  if (session) {
+    await refreshDeviceApproval();
+    if (deviceStatus?.registered === true) await loadNotes();
+  }
 } catch (error) {
   session = null;
   renderSession();
