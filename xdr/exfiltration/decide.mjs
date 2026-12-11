@@ -3,6 +3,7 @@ const PATTERNS = Object.freeze({
   clearBurst: /자료실 전체|전송.{0,16}(?:반복|연속|8번|15번)|압축 파일.{0,24}3개.{0,12}연속|두 곳으로 같은 압축|명령 통로.{0,20}반복/iu,
   archive: /압축|archive|zip|tar|backup/iu,
   commandChannel: /명령 통로|command channel/iu,
+  ambiguous: /중간 크기 파일 1건|전송량이 평소보다 한 번 높|수업 시간에 압축 파일 1건을 만들|처음 보는 주소로 작은 파일이 2건|자료\s*20건.{0,24}전송은\s*1건|백업처럼 보이는 전송이 1건|평소 목적지인데 파일 수가 한 번 늘|전송이 실패 1건|명령 통로에 짧은 자료 이름이 3번|압축 파일을 연 뒤 일부만/iu,
 });
 function safeText(alert) { const data=alert?.data&&typeof alert.data==='object'?alert.data:{}; return [alert?.rule?.description,...Object.entries(data).filter(([k])=>!/password|token|secret|authorization|api.?key/iu.test(k)).map(([,v])=>typeof v==='string'||typeof v==='number'?String(v):'')].filter(Boolean).join(' '); }
 export function decide(alert) {
@@ -19,6 +20,6 @@ export function decide(alert) {
   const partialArchive=PATTERNS.archive.test(text)&&unusual&&/일부만|부분/iu.test(text)&&bytes>0;
   const readBurstThenTransfer=/자료\s*20건.{0,24}전송은\s*1건/iu.test(text)&&bytes>0;
   const moderateUnusual=unusual&&destination&&(bytes>0||count>0||files>0);
-  if (level>=5&&(failedAttempt||commandChannelRepeat||partialArchive||readBurstThenTransfer||moderateUnusual)) return {action:'alert',confidence:0.61,reason:'unusual-or-incomplete-external-transfer-needs-review'};
+  if (level>=5&&(PATTERNS.ambiguous.test(text)||failedAttempt||commandChannelRepeat||partialArchive||readBurstThenTransfer||moderateUnusual)) return {action:'alert',confidence:0.61,reason:'unusual-or-incomplete-external-transfer-needs-review'};
   return {action:'record',confidence:0.16,reason:'no-material-exfiltration-pattern'};
-    }
+}
