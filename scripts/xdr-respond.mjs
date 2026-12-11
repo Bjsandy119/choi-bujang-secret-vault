@@ -1,0 +1,3 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+const key=process.argv[2];const allowed=new Set(["brute-force","web-injection","known-cve","persistence","privilege","exfiltration"]);if(!allowed.has(key)){console.error('moduleKey 가 없습니다');process.exitCode=1;}else{try{const{respondToAlerts}=await import('../xdr/'+key+'/respond.mjs');const fixture=JSON.parse(await readFile(join(process.cwd(),'xdr','fixtures',key+'.json'),'utf8'));console.log(JSON.stringify({moduleKey:key,...await respondToAlerts(fixture.alerts)}));}catch{console.error('XDR response plan could not be written');process.exitCode=1;}}
