@@ -6,12 +6,16 @@ const PATTERNS = Object.freeze({
 });
 function safeText(alert) { const data=alert?.data&&typeof alert.data==='object'?alert.data:{}; return [alert?.rule?.description,...Object.entries(data).filter(([k])=>!/password|token|secret|authorization|api.?key/iu.test(k)).map(([,v])=>typeof v==='string'||typeof v==='number'?String(v):'')].filter(Boolean).join(' '); }
 export function decide(alert) {
-  const text=safeText(alert); const level=Number(alert?.rule?.level)||0; const groupChange=PATTERNS.adminGroup.test(text); const command=PATTERNS.command.test(text); const elevation=PATTERNS.elevation.test(text);
-  const remoteAddress=/원격 주소|처음 보는 주소|요청 주소는 처음 봅니다/iu.test(text);
-  const newlyAdmin=/방금 관리자가 된/iu.test(text);
+  const text=safeText(alert); const level=Number(alert?.rule?.level)||0; const data=alert?.data&&typeof alert.data==='object'?alert.data:{}; const count=Number(data.count??data.failures??data.attempts)||0;
+  const groupChange=PATTERNS.adminGroup.test(text); const command=PATTERNS.command.test(text); const elevation=PATTERNS.elevation.test(text);
+  const remoteOrOdd=/원격 주소|처음 보는 주소|요청 주소는 처음 봅니다|수업 시간 밖|업무 시간 밖|업무처럼 보이지 않는 시각|방금 관리자가 된|곧바로|1분 뒤|다른 계정/iu.test(text);
   const immediateCorrelation=/곧바로|즉시|바로/iu.test(text);
-  const clear=(groupChange&&remoteAddress) || (groupChange&&command&&immediateCorrelation) || (command&&newlyAdmin) || (elevation&&/처음 보는 주소|요청 주소는 처음 봅니다/iu.test(text)) || PATTERNS.otherAccount.test(text);
-  if (level>=10&&clear) return {action:'block',confidence:0.95,reason:'privileged-change-high-severity'};
-  if (level>=5&&(groupChange||(command&&remoteAddress))) return {action:'alert',confidence:0.7,reason:'privilege-event-needs-review'};
-  return {action:'record',confidence:0.15,reason:'below-privilege-threshold'};
+  const cancelled=/취소|취소됐/iu.test(text);
+  const clear=(groupChange&&(remoteOrOdd||count>=2||(command&&immediateCorrelation))) || (command&&remoteOrOdd) || (elevation&&remoteOrOdd) || PATTERNS.otherAccount.test(text);
+  if (level>=10&&clear) return {action:'block',confidence:0.93,reason:'correlated-privilege-escalation-evidence'};
+  const failedCommand=command&&/실패/iu.test(text);
+  const isolatedElevation=elevation&&!cancelled;
+  const isolatedCommand=command&&!groupChange&&!remoteOrOdd&&!cancelled;
+  if (level>=5&&(failedCommand||isolatedElevation||isolatedCommand)) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
+  return {action:'record',confidence:0.16,reason:'no-material-privilege-change'};
 }
