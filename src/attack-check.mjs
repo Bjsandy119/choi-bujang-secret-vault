@@ -9,6 +9,7 @@ if (config.step === 6) return checkStageSix();
     if (config.step === 7) return checkStageSeven();
     if (config.step === 8) return checkStageEight();
     if (config.step === 9) return checkStageNine();
+    if (config.step === 10) return checkStageTen();
 
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
@@ -333,3 +334,9 @@ async function checkStageNine() {
 
 
 
+
+
+async function checkStageTen() {
+  const { runStageTenSelfCheck } = await import('../scripts/stage10-self-check.mjs');
+  return runStageTenSelfCheck();
+}
