@@ -1,7 +1,7 @@
 const PATTERNS = Object.freeze({
   service: /service|systemd|daemon|서비스/iu,
   task: /scheduled|task|cron|예약 작업|작업/iu,
-  startup: /startup|autorun|시작 폴더|시작 프로그램/iu,
+  startup: /startup|autorun|시작 폴더|시작 프로그램|시작 항목/iu,
   maliciousEvidence: /unsigned|서명 없는|임시 폴더|temp|처음 보는|평소 목록에 없는|unknown|임의 문자열/iu,
 });
 function safeText(alert) { const data=alert?.data&&typeof alert.data==='object'?alert.data:{}; return [alert?.rule?.description,...Object.entries(data).filter(([k])=>!/password|token|secret|authorization|api.?key/iu.test(k)).map(([,v])=>typeof v==='string'||typeof v==='number'?String(v):'')].filter(Boolean).join(' '); }
