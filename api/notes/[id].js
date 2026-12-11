@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../../src/verify-login.mjs';
 import { authorizationForRequest } from '../../src/auth-cookie.mjs';
+import { scopeNoteToOwner } from '../../src/note-owner.mjs';
 import config from '../../aleph.config.json' with { type: 'json' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -34,8 +35,7 @@ export default async function handler(request, response) {
   });
   try {
     if (request.method === 'GET') {
-      const { data, error } = await supabase.from('notes').select('public_id,title,content')
-        .eq('public_id', id).eq('owner_id', principal.userId).maybeSingle();
+      const { data, error } = await scopeNoteToOwner(supabase.from('notes').select('public_id,title,content'), id, principal.userId).maybeSingle();
       if (error) return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
       if (!data) return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
       return response.status(200).json(noteShape(data));
@@ -47,15 +47,18 @@ export default async function handler(request, response) {
           || typeof content !== 'string' || !content.trim() || content.length > 10000) {
         return response.status(400).json({ error: 'INVALID_NOTE' });
       }
-      const { data, error } = await supabase.from('notes').update({
+      const updateQuery = supabase.from('notes').update({
         owner_id: principal.userId, title: title.trim(), content: content.trim(),
-      }).eq('public_id', id).eq('owner_id', principal.userId).select('public_id,title,content').maybeSingle();
+      });
+      const { data, error } = await scopeNoteToOwner(updateQuery, id, principal.userId)
+        .select('public_id,title,content').maybeSingle();
       if (error) return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
       if (!data) return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
       return response.status(200).json(noteShape(data));
     }
-    const { data, error } = await supabase.from('notes').delete()
-      .eq('public_id', id).eq('owner_id', principal.userId).select('public_id').maybeSingle();
+    const deleteQuery = supabase.from('notes').delete();
+    const { data, error } = await scopeNoteToOwner(deleteQuery, id, principal.userId)
+      .select('public_id').maybeSingle();
     if (error) return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
     if (!data) return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
     return response.status(200).json({ deleted: id });

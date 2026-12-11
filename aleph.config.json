@@ -15,6 +15,9 @@
     "DELETE /api/notes/:id",
     "GET /api/class-announcements",
     "GET /api/class-announcements/:id",
+    "GET /api/management/instructor-announcements/:id",
+    "PUT /api/management/instructor-announcements/:id",
+    "DELETE /api/management/instructor-announcements/:id",
     "POST /api/auth/login",
     "GET /api/auth/session",
     "POST /api/auth/logout"

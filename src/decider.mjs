@@ -53,6 +53,10 @@ function isResourceRouteAllowed(request) {
   if (resourceId.startsWith(RESOURCE_IDS.classAnnouncement + ':')) {
     return request.service === 'class-announcements' && request.method === 'GET';
   }
+  if (request.service === 'instructor-announcements'
+      && resourceId.startsWith('instructor-announcement:item:')) {
+    return ['GET', 'PUT', 'DELETE'].includes(request.method);
+  }
   return false;
 }
 
