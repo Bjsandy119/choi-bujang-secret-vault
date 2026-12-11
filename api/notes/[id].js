@@ -23,7 +23,10 @@ export default async function handler(request, response) {
   } catch {
     return response.status(503).json({ error: 'AUTH_VERIFICATION_UNAVAILABLE' });
   }
-  if (principal?.kind !== 'student') return response.status(401).json({ error: 'AUTH_REQUIRED' });
+  // Only a verified student principal may access notes; request.body.role is ignored.
+  if (principal?.kind !== 'student' || !UUID.test(principal.userId ?? '')) {
+    return response.status(401).json({ error: 'AUTH_REQUIRED' });
+  }
   const id = request.query?.id;
   if (typeof id !== 'string' || !UUID.test(id)) return response.status(400).json({ error: 'INVALID_NOTE_ID' });
   const supabase = createClient(supabaseUrl, secretKey, {
@@ -60,4 +63,5 @@ export default async function handler(request, response) {
     return response.status(500).json({ error: 'NOTES_UNAVAILABLE' });
   }
 }
+
 
