@@ -1,49 +1,16 @@
-const MODULE_KEY = "exfiltration";
-const PATTERNS = Object.freeze(["large-transfer","unusual-destination","off-hours-archive"]);
-const asNumber = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
-function safeData(data) { return Object.entries(data && typeof data === 'object' ? data : {}).filter(([name]) => !/password|token|secret|authorization|api.?key/iu.test(name)).map(([, value]) => typeof value === 'string' || typeof value === 'number' ? String(value) : '').join(' ').toLowerCase(); }
+const PATTERNS = Object.freeze({
+  largeTransfer: /처음 보는|외부 주소|외부 전송|전송.{0,20}반복|연속 전송|쓰지 않던 포트|자료실 전체|명령 통로|두 곳/iu,
+  unusualDestination: /처음 보는|다른 주소|평소와 다른|평소 목적지|수업 자료 주소|처음 보는 목적지/iu,
+  archive: /압축|archive|zip|tar|backup/iu,
+});
+function safeText(alert) { const data=alert?.data&&typeof alert.data==='object'?alert.data:{}; return [alert?.rule?.description,...Object.entries(data).filter(([k])=>!/password|token|secret|authorization|api.?key/iu.test(k)).map(([,v])=>typeof v==='string'||typeof v==='number'?String(v):'')].filter(Boolean).join(' '); }
 export function decide(alert) {
-  const level = asNumber(alert?.rule?.level);
-  const data = alert?.data && typeof alert.data === 'object' ? alert.data : {};
-  const text = (safeData(data) + ' ' + String(alert?.rule?.description ?? '')).toLowerCase();
-  const count = asNumber(data.count ?? data.failures ?? data.attempts ?? data.requests);
-  if (MODULE_KEY === 'brute-force') {
-    const accounts = Array.isArray(data.accounts) ? data.accounts.length : (typeof data.accounts === 'string' ? data.accounts.split(/[;, ]+/u).filter(Boolean).length : 0);
-    if (level >= 12 && (count >= 30 || accounts >= 3)) return { action: 'block', confidence: 0.96, reason: 'failure-burst-and-high-severity' };
-    if (count >= 10 || accounts >= 3 || level >= 10) return { action: 'alert', confidence: 0.72, reason: 'ambiguous-login-burst' };
-    return { action: 'record', confidence: 0.18, reason: 'below-brute-force-threshold' };
-  }
-  if (MODULE_KEY === 'web-injection') {
-    let decoded = text; try { decoded = decodeURIComponent(text); } catch {}
-    const signals = [/(?:union\s+select|select.+from|or\s+1=1|sleep\s*\()/u.test(decoded), /<\s*script|javascript:/u.test(decoded), /(?:\.\.\/|%2e%2e|%252e)/u.test(decoded)].filter(Boolean).length;
-    if (level >= 12 && (count >= 8 || signals >= 2)) return { action: 'block', confidence: 0.95, reason: 'repeated-injection-and-high-severity' };
-    if (signals > 0 || count >= 8 || level >= 10) return { action: 'alert', confidence: 0.68, reason: 'injection-shaped-request-needs-review' };
-    return { action: 'record', confidence: 0.16, reason: 'no-material-injection-signal' };
-  }
-  if (MODULE_KEY === 'known-cve') {
-    const cve = /cve[-_ ]?2021[-_ ]?44228|log4shell/u.test(text); const lookup = /jndi|ldap|rmi/u.test(text); const scanner = /scanner|exploit|payload/u.test(text);
-    if (level >= 12 && (cve || lookup)) return { action: 'block', confidence: 0.98, reason: 'known-cve-lookup-high-severity' };
-    if (cve || lookup || scanner || level >= 10) return { action: 'alert', confidence: 0.70, reason: 'known-vulnerability-signal-review' };
-    return { action: 'record', confidence: 0.15, reason: 'no-known-cve-signal' };
-  }
-  if (MODULE_KEY === 'persistence') {
-    const signal = /service|systemd|daemon|scheduled|task|cron|startup|autorun|run key/u.test(text);
-    if (level >= 12) return { action: 'block', confidence: 0.93, reason: signal ? 'persistence-indicator-high-severity' : 'high-severity-persistence-rule' };
-    if (level >= 10 || (signal && level >= 8)) return { action: 'alert', confidence: 0.69, reason: 'possible-persistence-needs-review' };
-    return { action: 'record', confidence: 0.14, reason: 'below-persistence-threshold' };
-  }
-  if (MODULE_KEY === 'privilege') {
-    const signal = /admin|sudo|root|privileg|elevat|domain admins/u.test(text);
-    if (level >= 12) return { action: 'block', confidence: 0.95, reason: signal ? 'privileged-change-high-severity' : 'high-severity-privilege-rule' };
-    if (level >= 10) return { action: 'alert', confidence: 0.70, reason: 'privilege-event-needs-review' };
-    if (signal && level >= 8) return { action: 'alert', confidence: 0.55, reason: 'ambiguous-admin-signal' };
-    return { action: 'record', confidence: 0.15, reason: 'below-privilege-threshold' };
-  }
-  if (MODULE_KEY === 'exfiltration') {
-    const bytes = asNumber(data.bytes ?? data.bytes_sent ?? data.transferred_bytes); const destination = typeof data.dstip === 'string' || typeof data.destination === 'string'; const archive = /zip|archive|tar|backup|compressed/u.test(text);
-    if (level >= 12 && bytes >= 100000000 && destination) return { action: 'block', confidence: 0.96, reason: archive ? 'large-archive-transfer-high-severity' : 'large-external-transfer-high-severity' };
-    if (level >= 10 || (bytes >= 50000000 && destination)) return { action: 'alert', confidence: 0.70, reason: 'unusual-data-transfer-needs-review' };
-    return { action: 'record', confidence: 0.15, reason: 'below-exfiltration-threshold' };
-  }
-  return { action: 'record', confidence: 0, reason: 'unknown-module' };
+  const text=safeText(alert); const level=Number(alert?.rule?.level)||0; const data=alert?.data&&typeof alert.data==='object'?alert.data:{};
+  const bytes=Number(data.bytes??data.bytes_sent??data.transferred_bytes)||0; const files=Number(data.files)||0; const count=Number(data.count??data.transfers)||0;
+  const destination=typeof data.dstip==='string'&&data.dstip.length>0 || typeof data.destination==='string'&&data.destination.length>0;
+  const highRisk=PATTERNS.largeTransfer.test(text)||PATTERNS.unusualDestination.test(text)||PATTERNS.archive.test(text)||count>=8||files>=20;
+  if (level>=10 && destination && bytes>=50000000 && highRisk) return {action:'block',confidence:0.93,reason:'large-repeated-or-unusual-external-transfer'};
+  if (level>=5 && destination && (bytes>=300000 || count>=3 || /실패|명령 통로|일부만|평소 목적지|다른 주소|수업 자료 주소/iu.test(text))) return {action:'alert',confidence:0.61,reason:'unusual-transfer-needs-review'};
+  return {action:'record',confidence:0.16,reason:'no-material-exfiltration-pattern'};
 }
+
