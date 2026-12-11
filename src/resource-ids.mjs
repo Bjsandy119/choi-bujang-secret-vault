@@ -10,11 +10,37 @@ const RESOURCE_ID_BY_ROUTE = Object.freeze({
   '/api/instructor-materials/:id': RESOURCE_IDS.instructorMaterial,
 });
 
-export function resourceIdForRoute(route) {
+const METHOD_PREFIX = /^(?:GET|POST|PUT|PATCH|DELETE)\s+/u;
+
+function pathShape(route) {
   if (typeof route !== 'string') return null;
   const trimmed = route.trim();
-  const methodPrefix = /^(?:GET|POST|PUT|PATCH|DELETE)\s+/u;
-  const pathShape = methodPrefix.test(trimmed) ? trimmed.replace(methodPrefix, '') : trimmed;
-  return RESOURCE_ID_BY_ROUTE[pathShape] ?? null;
+  return METHOD_PREFIX.test(trimmed) ? trimmed.replace(METHOD_PREFIX, '') : trimmed;
+}
+
+export function resourceIdForRoute(route) {
+  const shape = pathShape(route);
+  return shape ? RESOURCE_ID_BY_ROUTE[shape] ?? null : null;
+}
+
+export function resourceIdForRequest({ route, path } = {}) {
+  const typeId = resourceIdForRoute(route);
+  const shape = pathShape(route);
+  if (!typeId || !shape || typeof path !== 'string' || /[?#]/u.test(path)) return null;
+
+  const routeParts = shape.split('/');
+  const pathParts = path.split('/');
+  if (routeParts.length !== pathParts.length) return null;
+
+  let itemId = null;
+  for (let index = 0; index < routeParts.length; index += 1) {
+    if (routeParts[index] === ':id') {
+      if (!pathParts[index] || pathParts[index] === '.' || pathParts[index] === '..') return null;
+      itemId = pathParts[index];
+    } else if (routeParts[index] !== pathParts[index]) {
+      return null;
+    }
+  }
+  return itemId ? typeId + ':' + itemId : null;
 }
 
