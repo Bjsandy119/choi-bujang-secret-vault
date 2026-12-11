@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../../src/verify-login.mjs';
 import { authorizationForRequest } from '../../src/auth-cookie.mjs';
+import { deviceFingerprintHash, findDeviceApproval } from '../../src/device-approval.mjs';
 import config from '../../aleph.config.json' with { type: 'json' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -33,6 +34,9 @@ export default async function handler(request, response) {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
   try {
+    const deviceHash = deviceFingerprintHash(request, process.env.DEVICE_FINGERPRINT_SECRET || secretKey);
+    const device = await findDeviceApproval(supabase, principal.userId, deviceHash);
+    if (!device.registered) return response.status(403).json({ error: 'DEVICE_NOT_REGISTERED', status: device.status });
     if (request.method === 'GET') {
       const { data, error } = await supabase.from('notes').select('public_id,title,content')
         .eq('public_id', id).eq('owner_id', principal.userId).maybeSingle();
