@@ -6,7 +6,8 @@
 - 2단계: 허구 메모를 정적 파일에서 Supabase 학습 테이블과 Vercel 서버 API로 옮겨 심판을 통과했습니다(100/100점).
 - 3단계: Supabase Auth 로그인·토큰 검증·메모 CRUD 구현을 완료하고 심판 판정 100/100점을 받았습니다.
 - 4단계: 서버 소유자 검사와 Supabase RLS·최소 권한으로 A/B 소유권을 분리했습니다. 심판 판정 100/100점을 받았습니다.
-- 5단계: 목록·추가·단건 조회·수정·삭제를 Vercel 서버 API로 통합하고 비로그인 요청, 원본 DB 직접 접근, 배포 응답을 확인했습니다. 심판 판정 90/100점입니다.
+- 5단계: 목록·추가·단건 조회·수정·삭제를 Vercel 서버 API로 통합하고 비로그인 요청, 원본 DB 직접 접근, 배포 응답을 확인했습니다. 심판 판정 100/100점을 받았습니다.
+- 6단계: 등록 기기(deviceRegistered)가 정확히 true인 요청만 허용하고, 등록 정보가 없거나 false이면 deny/device_not_registered로 거부하도록 구현했습니다. 심판 제출·판정은 별도로 진행합니다.
 
 ## 2단계 동작
 
@@ -35,13 +36,18 @@
 - 공개 화면의 메모 데이터 요청은 /api/notes와 /api/notes/:id의 서버 함수로 전달합니다. 서버에서 토큰을 검증하고, 소유자 필터링 후 서버 전용 SUPABASE_SECRET_KEY로 DB 작업을 합니다.
 - aleph.config.json에 허용 경로와 쿼리 없는 원본 API 주소를 기록했습니다. /data.json은 404, 비로그인 메모 API는 401 JSON, 원본 Supabase REST 직접 읽기는 401로 확인했습니다.
 - 배포 첫 화면에 X-Content-Type-Options: nosniff를 적용했고 /aleph.json에서 step 5를 확인했습니다. 커밋 ffc7c7d7c683815a56191d1abe96c9972d013860이 Vercel Production Ready로 배포되었습니다.
-- 심판 90/100점입니다. 허용 경로와 보안 헤더 가점은 반영됐으며, 남은 10점은 브라우저 공개 키 제거와 로그인 서버 이전 조건입니다. 로그인 및 A/B 소유권 회귀 검증 없이 운영 배포를 변경하지 않습니다.
+- 심판 판정 100/100점을 받았습니다. 서버 로그인 PR #2 병합 후 확인한 점수입니다.
+
+## 6단계 구현 메모
+
+- 판정기는 `deviceRegistered === true`만 허용하며, false 또는 누락된 등록 상태는 `deny`와 `device_not_registered`를 반환합니다.
+- `npm run decider:test`는 로컬 가상 요청에 대한 자체 점검이며, ALEPH 심판 판정과는 별개입니다.
 
 ## 확인 및 실행
 
 - 로컬 정적 빌드 확인: npm run build -- --local
 - 제출 전 묶음 생성: bundle-notes.json을 작업 폴더에만 만들고 npm run bundle을 실행합니다. bundle-notes.json과 artifacts/submission.json은 커밋하지 않습니다.
-- 배포 뒤 확인: 비로그인 GET 목록·단건 API가 401 JSON 오류인지, /data.json이 404인지, /aleph.json의 step이 5인지 확인합니다.
+- 배포 뒤 확인: 비로그인 GET 목록·단건 API가 401 JSON 오류인지, /data.json이 404인지, /aleph.json의 step이 6인지 확인합니다.
 - 로그인 뒤 가상 메모 추가·수정·삭제를 확인하고, 배포 첫 화면에 X-Content-Type-Options: nosniff가 있는지 확인합니다.
 - 단계 판정은 방어전 상황실의 실제 심판 응답으로만 기록합니다.
 
