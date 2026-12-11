@@ -129,9 +129,10 @@
 - `/recovery-room.html`은 `/api/recovery-room`의 실제 서버 응답을 표시합니다. 서버 요약은 로그인과 현재 기기 승인 확인을 통과해야 하며, 규칙 ID·탐지 입력 상태·현재 기기 승인·백업 버전/시각/건수만 반환합니다. 메모 본문, 소유자 ID, 백업 해시, 기기 지문은 응답에 넣지 않습니다.
 - 탐지 사건 소스는 아직 운영 엔진에 연결되지 않았고, `src/detect.mjs`는 회수 제안만 만듭니다. 따라서 대시보드는 라이브 사건 0건/관측 불가와 실제 회수 미실행을 그대로 보여 줍니다. 이 작업에서 실제 계정의 세션이나 권한을 회수하지 않았습니다.
 - 안전 점검표는 실행한 HTTP 요청만 요청 ID와 UTC 시각으로 기록합니다. 응답 본문은 읽지 않으며, 오류 코드만 표시합니다. 본인 계정 정상 CRUD, 타인 소유 메모, 실제 기기 승인/회수/복구, 41종 총공세는 이 학생 세션에서 실행하지 않았고 미실행으로 남깁니다. ALEPH의 41종 판정은 별도 심판 결과입니다.
-- 출처: 판정 규칙 엔진은 제공된 ALEPH SDP engine이며 학생 작업은 `src/decider.mjs`의 적응, `src/recovery-room.mjs`, `/api/recovery-room`, 화면·테스트·문서입니다. 비밀값은 포장하거나 Git에 넣지 않습니다.
+- 출처 구분: 제공 판정 엔진은 **ALEPH SDP 엔진**이며 심판 제공 엔진으로, 학생 저장소의 코드와 별개입니다. 학생 작업은 `src/decider.mjs`의 요청 이름 기반 적응, `src/detect.mjs`의 탐지·회수 제안, `src/device-approval.mjs`와 서버 API, 자료실·접속 앱·탈환 작전실, 테스트와 문서입니다. 비밀값은 포장하거나 Git에 넣지 않습니다.
 - 설치: Node.js 22 이상에서 `npm install`을 실행합니다. `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, 필요 시 `DEVICE_FINGERPRINT_SECRET`은 Vercel 프로젝트의 서버 환경변수에만 둡니다. Stage 11/10의 승인·복구 SQL을 이미 적용한 ALEPH 실습 프로젝트에서 실행합니다.
 - 로컬 점검: `npm run stage12:test`, `npm run stage11:test`, `npm run stage10:test`, `npm run decider:test`, `npm run detect:test`를 실행합니다. 로컬 미리보기는 Vercel CLI가 설치된 경우 `vercel dev`로 시작하고 `Ctrl+C`로 종료합니다. `npm run build -- --local`은 비밀값 없이 정적 빌드만 확인합니다.
 - 운영 확인: 배포 후 `/aleph.json`의 `step`과 `/recovery-room.html`을 확인합니다. 승인되지 않은 세션은 서버 요약 401/403, 승인된 기기는 요약 JSON을 받아야 합니다. 화면의 41종 문구를 심판 통과로 간주하지 않습니다.
 - 중지·되돌리기: 새 배포가 문제를 일으키면 GitHub에서 12단계 변경을 revert하고 Vercel의 이전 성공 배포를 복원합니다. 사용자 권한은 자동으로 변경되지 않습니다. 메모 복구는 기존 `POST /api/notes/restore/:id`가 대상 ID·소유자·백업 해시를 다시 검증하고 승인된 기기에서만 한 건을 복원합니다. 운영 복구 전에는 `npm run stage10:self-check`로 정책 사본 해시·변경 범위를 먼저 확인합니다.
+- 검사 기준 SHA: 12단계 구현을 병합한 커밋 `d2d2499d43013786de65fd6a18f5472d6285c278`. 이 GitHub 병합 커밋은 `git diff-tree`에서 단독 변경 파일을 반환하지 않으므로, `npm run bundle` 검증은 이 설명 보완처럼 변경 파일이 있는 일반(non-merge) 커밋에서 수행합니다. 새로 받은 저장소에서 마지막 커밋·파일 목록을 확인한 뒤 `npm run bundle`이 끝까지 실행되는지 확인합니다.
 - 자체 점검은 심판 판정이 아닙니다. `npm run bundle`은 제출 당시 마지막 커밋만 대상으로 하며, `bundle-notes.json`과 `artifacts/submission.json`은 제출 저장소에 커밋하지 않습니다.
