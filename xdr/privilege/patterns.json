@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "privilege",
+  "patterns": [
+    {
+      "id": "admin-group-change",
+      "mitre": "T1098",
+      "condition": "unexpected privileged group membership change"
+    },
+    {
+      "id": "privilege-escalation",
+      "mitre": "T1068",
+      "condition": "high-severity privilege escalation evidence"
+    },
+    {
+      "id": "valid-account-abuse",
+      "mitre": "T1078",
+      "condition": "suspicious privileged use of a valid account"
+    }
+  ]
+}

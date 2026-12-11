@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "persistence",
+  "patterns": [
+    {
+      "id": "service-persistence",
+      "mitre": "T1543",
+      "condition": "high-severity service or daemon change"
+    },
+    {
+      "id": "scheduled-task",
+      "mitre": "T1053",
+      "condition": "high-severity task or cron persistence"
+    },
+    {
+      "id": "startup-path",
+      "mitre": "T1543",
+      "condition": "startup or autorun path modification"
+    }
+  ]
+}

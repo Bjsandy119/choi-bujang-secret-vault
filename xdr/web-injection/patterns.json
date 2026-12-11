@@ -1,0 +1,26 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "web-injection",
+  "patterns": [
+    {
+      "id": "sql-injection",
+      "mitre": "T1190",
+      "condition": "SQL control syntax in request"
+    },
+    {
+      "id": "script-injection",
+      "mitre": "T1190",
+      "condition": "script markup or javascript scheme"
+    },
+    {
+      "id": "path-traversal",
+      "mitre": "T1190",
+      "condition": "direct or encoded traversal marker"
+    },
+    {
+      "id": "repeated-probes",
+      "mitre": "T1190",
+      "condition": "repeated injection-shaped requests"
+    }
+  ]
+}

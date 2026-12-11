@@ -1,0 +1,16 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "brute-force",
+  "patterns": [
+    {
+      "id": "failure-burst",
+      "mitre": "T1110",
+      "condition": "source failures at or above 30 in the fixture window"
+    },
+    {
+      "id": "password-spray",
+      "mitre": "T1110.003",
+      "condition": "one source targets multiple accounts"
+    }
+  ]
+}
