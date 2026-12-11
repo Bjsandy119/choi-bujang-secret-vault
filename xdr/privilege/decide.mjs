@@ -16,6 +16,7 @@ export function decide(alert) {
   const failedCommand=command&&/실패/iu.test(text);
   const isolatedElevation=elevation&&!cancelled;
   const isolatedCommand=command&&!groupChange&&!remoteOrOdd&&!cancelled;
-  if (level>=5&&(failedCommand||isolatedElevation||isolatedCommand)) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
+  const newLocalGroup=/새 로컬 그룹이 하나 만들어졌|new local group created/iu.test(text);
+  if (level>=5&&(failedCommand||isolatedElevation||isolatedCommand||newLocalGroup)) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
   return {action:'record',confidence:0.16,reason:'no-material-privilege-change'};
 }
