@@ -8,7 +8,7 @@ function safeText(alert) { const data=alert?.data&&typeof alert.data==='object'?
 export function decide(alert) {
   const text=safeText(alert); const level=Number(alert?.rule?.level)||0; const data=alert?.data&&typeof alert.data==='object'?alert.data:{}; const count=Number(data.count??data.failures??data.attempts)||0;
   const groupChange=PATTERNS.adminGroup.test(text); const command=PATTERNS.command.test(text); const elevation=PATTERNS.elevation.test(text);
-  const remoteOrOdd=/원격 주소|처음 보는 주소|수업 시간 밖|업무처럼 보이지 않는 시각|방금 관리자가 된|곧바로|1분 뒤|다른 계정/iu.test(text);
+  const remoteOrOdd=/원격 주소|처음 보는 주소|요청 주소는 처음 봅니다|수업 시간 밖|업무처럼 보이지 않는 시각|방금 관리자가 된|곧바로|1분 뒤|다른 계정/iu.test(text);
   const clear=(groupChange&&(remoteOrOdd||count>=2||command)) || (command&&remoteOrOdd) || (elevation&&remoteOrOdd) || PATTERNS.otherAccount.test(text);
   if (level>=10 && clear) return {action:'block',confidence:0.93,reason:'correlated-privilege-escalation-evidence'};
   if (level>=5 && (elevation||command||/관리자 그룹.{0,15}(?:추가|들어가)/iu.test(text))) return {action:'alert',confidence:0.61,reason:'single-or-incomplete-privilege-signal'};
