@@ -1,5 +1,5 @@
 {
-  "step": 11,
+  "step": 12,
   "repoUrl": "https://github.com/Bjsandy119/choi-bujang-secret-vault",
   "publicAppUrl": "https://choi-bujang-secret-vault-beta-lake.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
@@ -15,9 +15,6 @@
     "DELETE /api/notes/:id",
     "GET /api/class-announcements",
     "GET /api/class-announcements/:id",
-    "GET /api/management/instructor-announcements/:id",
-    "PUT /api/management/instructor-announcements/:id",
-    "DELETE /api/management/instructor-announcements/:id",
     "POST /api/auth/login",
     "GET /api/auth/session",
     "POST /api/auth/logout",

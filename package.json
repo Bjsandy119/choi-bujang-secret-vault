@@ -6,7 +6,6 @@
     "build": "node scripts/build-public.mjs",
     "test:r5": "node --test test/r5.test.mjs",
     "test:package": "node --test test/package-starter.test.mjs",
-    "test:stage8": "node --test test/stage8.test.mjs",
     "bundle": "node scripts/bundle.mjs",
     "decider:test": "node scripts/decider-test.mjs",
     "detect:test": "node scripts/detect-test.mjs",
@@ -17,7 +16,8 @@
     "xdr:run": "node scripts/xdr-run.mjs",
     "xdr:respond": "node scripts/xdr-respond.mjs",
     "xdr:test": "node scripts/xdr-self-check.mjs",
-    "stage11:test": "node --test test/stage11-device-approval.test.mjs"
+    "stage11:test": "node --test test/stage11-device-approval.test.mjs",
+    "stage12:test": "node --test test/stage12-recovery-room.test.mjs"
   },
   "engines": {
     "node": ">=22"
