@@ -5,6 +5,8 @@ export async function runAttackChecks(config) {
   if (config.step === 3) return checkStageThree(config);
   if (config.step === 4) return checkStageFour(config);
   if (config.step === 5) return checkStageFive(config);
+if (config.step === 6) return checkStageSix();
+
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
 
@@ -172,3 +174,39 @@ async function checkStageFive(config) {
                                                                                                                                                             observed: publicKey ? '브라우저 로그인용 공개 키 남아 있음' : '브라우저 공개 키 없음' },
                                                                                                                                                               ];
                                                                                                                                                               }
+
+
+async function checkStageSix() {
+  const [{ checkDecider }, { decide, RULE_IDS }] = await Promise.all([
+    import('../scripts/decider-test.mjs'),
+    import('./decider.mjs'),
+  ]);
+  const checks = await checkDecider({ decide, ruleIds: RULE_IDS });
+  return checks.map((check, index) => {
+    const registered = index === 0;
+    const expected = registered
+      ? '등록 기기 가상 요청은 allow'
+      : '미등록 기기 가상 요청은 deny/device_not_registered';
+    return {
+      attackId: registered ? 'registered_device_allow' : 'unregistered_device_denied',
+      expected,
+      observed: check.passed ? expected + ' 확인' : check.name + ' 자체 점검 실패',
+    };
+  });
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
