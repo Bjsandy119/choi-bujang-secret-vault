@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "known-cve",
+  "patterns": [
+    {
+      "id": "cve-2021-44228",
+      "mitre": "T1190",
+      "condition": "Log4Shell CVE marker"
+    },
+    {
+      "id": "remote-lookup",
+      "mitre": "T1190",
+      "condition": "JNDI LDAP or RMI lookup marker"
+    },
+    {
+      "id": "scanner-evidence",
+      "mitre": "T1190",
+      "condition": "known vulnerability scan without clear exploit severity"
+    }
+  ]
+}
