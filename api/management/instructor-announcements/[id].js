@@ -35,7 +35,7 @@ export default async function handler(request, response) {
     if (!announcement) return response.status(404).json({ error: 'ANNOUNCEMENT_NOT_FOUND' });
     // Authorization is granted only by the persisted class relation for this exact class and verified principal.
     let authorized;
-    try { authorized = await hasInstructorGrant(db, announcement.class_id, principal.userId); }
+    try { authorized = await hasInstructorGrant(db, announcement.class_id, principal); }
     catch { return response.status(500).json({ error: 'AUTHORIZATION_UNAVAILABLE' }); }
     if (!authorized) return response.status(403).json({ error: 'FORBIDDEN' });
     if (request.method === 'GET') return response.status(200).json(announcement);

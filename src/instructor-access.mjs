@@ -1,8 +1,9 @@
 // Teacher access comes only from a verified server principal and a persisted relation.
-export async function hasInstructorGrant(db, classId, verifiedUserId) {
-  if (typeof classId !== 'string' || !classId || typeof verifiedUserId !== 'string' || !verifiedUserId) return false;
+export async function hasInstructorGrant(db, classId, principal) {
+  if (principal?.kind !== 'student' || typeof classId !== 'string' || !classId
+      || typeof principal.userId !== 'string' || !principal.userId) return false;
   const { data, error } = await db.from('class_instructors').select('class_id')
-    .eq('class_id', classId).eq('instructor_id', verifiedUserId).maybeSingle();
+    .eq('class_id', classId).eq('instructor_id', principal.userId).maybeSingle();
   if (error) throw new Error('instructor_authorization_unavailable');
   return Boolean(data);
 }

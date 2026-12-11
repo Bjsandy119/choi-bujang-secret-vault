@@ -45,14 +45,23 @@ test('persisted class_instructors relation authorizes exact class and verified u
     return { db, filters };
   };
   const authorized = query(true);
-  assert.equal(await hasInstructorGrant(authorized.db, 'class-a', 'verified-user-a'), true);
+  assert.equal(await hasInstructorGrant(authorized.db, 'class-a', { kind: 'student', userId: 'verified-user-a' }), true);
   assert.deepEqual(authorized.filters, [['class_id', 'class-a'], ['instructor_id', 'verified-user-a']]);
-  assert.equal(await hasInstructorGrant(query(false).db, 'class-a', 'verified-user-a'), false);
-  assert.equal(await hasInstructorGrant(query(true).db, 'class-a', 'verified-user-b'), false);
-  assert.equal(await hasInstructorGrant(query(true).db, 'class-b', 'verified-user-a'), false);
-  assert.equal(await hasInstructorGrant(query(true).db, 'class-a', ''), false);
-  await assert.rejects(hasInstructorGrant(query(false, new Error('db down')).db, 'class-a', 'verified-user-a'));
+  assert.equal(await hasInstructorGrant(query(false).db, 'class-a', { kind: 'student', userId: 'verified-user-a' }), false);
+  assert.equal(await hasInstructorGrant(query(true).db, 'class-a', { kind: 'student', userId: 'verified-user-b' }), false);
+  assert.equal(await hasInstructorGrant(query(true).db, 'class-b', { kind: 'student', userId: 'verified-user-a' }), false);
+  assert.equal(await hasInstructorGrant(query(true).db, 'class-a', { kind: 'student', userId: '' }), false);
+  await assert.rejects(hasInstructorGrant(query(false, new Error('db down')).db, 'class-a', { kind: 'student', userId: 'verified-user-a' }));
   assert.ok(RULE_IDS.includes('resource_scope'));
+});
+
+test('judge principal is denied despite a matching persisted instructor grant', async () => {
+  const matchingGrant = { from(table) { assert.equal(table, 'class_instructors'); return this; },
+    select(column) { assert.equal(column, 'class_id'); return this; },
+    eq() { return this; }, async maybeSingle() { return { data: { class_id: 'class-a' }, error: null }; } };
+  const judgePrincipal = { kind: 'judge', userId: 'verified-user-a' };
+  assert.equal(await hasInstructorGrant(matchingGrant, 'class-a', judgePrincipal), false);
+  assert.equal(await hasInstructorGrant(matchingGrant, 'class-a', { kind: 'student', userId: 'verified-user-a' }), true);
 });
 
 test('note read, update, and delete filters always include the verified owner', async () => {
