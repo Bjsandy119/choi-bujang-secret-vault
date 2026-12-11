@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a28">
+  <title>BYTE BACK | 탈환 작전실</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #101a28; color: #ecf4ff; }
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 8px 0; font-size: clamp(28px, 6vw, 42px); }
+    h2 { margin: 0 0 12px; }
+    p { color: #bfd0e5; line-height: 1.65; }
+    a { color: #8ad8df; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; background: #8ad8df; color: #10202c; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .eyebrow { color: #8ad8df; font-weight: 700; letter-spacing: .08em; }
+    .panel { margin: 18px 0; padding: 18px; border: 1px solid #51667c; border-radius: 14px; background: #1a2a3d; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .card { padding: 14px; border: 1px solid #51667c; border-radius: 10px; background: #101a28; overflow-wrap: anywhere; }
+    .label { display: block; color: #8ad8df; font-size: 13px; font-weight: 700; margin-bottom: 7px; }
+    code { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 870px; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 9px; border-bottom: 1px solid #51667c; text-align: left; vertical-align: top; }
+    th { color: #8ad8df; }
+    td { overflow-wrap: anywhere; }
+    #report-status, #probe-status { min-height: 1.5em; color: #8ad8df; }
+    .muted { color: #bfd0e5; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">BYTE BACK · 12단계</div>
+  <h1>탈환 작전실</h1>
+  <p>이 화면은 서버가 반환한 규칙·기기 승인·복구 백업 요약을 표시합니다. 메모 본문, 소유자 ID, 해시, 기기 지문은 표시하지 않습니다.</p>
+  <p><a href="/">자료실로 돌아가기</a></p>
+  <section class="panel" aria-labelledby="server-title">
+    <h2 id="server-title">서버 관측 요약</h2>
+    <p id="report-status" role="status" aria-live="polite">서버 승인 기기에서만 요약을 불러옵니다.</p>
+    <button id="load-report" type="button">서버 요약 새로고침</button>
+    <div id="report" class="grid" aria-live="polite"></div>
+  </section>
+  <section class="panel" aria-labelledby="probes-title">
+    <h2 id="probes-title">실제 API 확인표</h2>
+    <p>아래 검사는 읽기 전용 또는 존재하지 않는 UUID만 사용합니다. 응답 본문은 표시하지 않고 오류 코드만 읽습니다. HTTP 200 응답은 정상 응답으로 기록하되 메모 본문은 읽지 않습니다.</p>
+    <p class="muted">이 표는 실행한 점검만 기록합니다. 41종 총공세는 이 화면에서 통과 처리하지 않으며, 학생이 실행하지 않은 항목은 심판 결과와 구분됩니다.</p>
+    <button id="run-probes" type="button">안전 점검 실행</button>
+    <p id="probe-status" role="status" aria-live="polite">실행 전입니다.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>단계</th><th>시나리오</th><th>실제 요청</th><th>기대 결과</th><th>실제 API 결과</th><th>클라이언트 요청 ID</th><th>확인 시각 (UTC)</th><th>상태</th></tr></thead>
+        <tbody id="probe-rows"><tr><td colspan="8">미실행</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>41종 총공세와 미실행 기록</h2>
+    <p id="suite-note">41종 공격 시험은 ALEPH 심판의 별도 판정 항목입니다. 이 페이지의 익명 스모크 점검을 41종 통과로 간주하지 않습니다.</p>
+  </section>
+</main>
+<script type="module">
+const reportStatus = document.querySelector('#report-status');
+const reportBox = document.querySelector('#report');
+const probeStatus = document.querySelector('#probe-status');
+const probeRows = document.querySelector('#probe-rows');
+const knownSafeId = '00000000-0000-4000-8000-000000000000';
+const esc = (value) => String(value ?? '—');
+function card(label, value) {
+  const node = document.createElement('div'); node.className = 'card';
+  const name = document.createElement('span'); name.className = 'label'; name.textContent = label;
+  const detail = document.createElement('code'); detail.textContent = esc(value);
+  node.append(name, detail); return node;
+}
+function renderReport(data) {
+  const detection = data.detection ?? {}; const revocation = data.revocation ?? {};
+  const device = data.deviceApproval ?? {}; const recovery = data.recovery ?? {};
+  reportBox.replaceChildren(
+    card('API 요청 ID / UTC', esc(data.requestId) + ' / ' + esc(data.observedAt)),
+    card('배포 단계', data.step),
+    card('판정 엔진 출처', data.decisionEngine?.source),
+    card('구현 규칙 ID', Array.isArray(data.decisionEngine?.ruleIds) ? data.decisionEngine.ruleIds.join(', ') : '—'),
+    card('탐지 관측', 'event source connected: ' + Boolean(detection.eventSourceConnected) + '; live events: ' + esc(detection.observedEventCount) + '; action: ' + esc(detection.actualAction)),
+    card('권한 회수', esc(revocation.status) + ' · ' + esc(revocation.mode)),
+    card('현재 기기 승인', esc(device.status) + ' · registered: ' + Boolean(device.registered)),
+    card('복구 요약', esc(recovery.status) + ' · backups: ' + esc(recovery.backupCount) + ' · version: ' + esc(recovery.latestVersion) + ' · backed up: ' + esc(recovery.latestBackedUpAt)),
+    card('41종 총공세', esc(data.finalAssault?.studentRunStatus) + ' · judge: ' + esc(data.finalAssault?.judgeStatus))
+  );
+  reportStatus.textContent = '서버 응답을 표시했습니다. 요청 ID ' + esc(data.requestId) + ' · ' + esc(data.observedAt);
+}
+async function loadReport() {
+  const requestId = crypto.randomUUID(); reportStatus.textContent = '서버 승인 상태를 확인하고 있습니다.';
+  try {
+    const response = await fetch('/api/recovery-room', { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Request-ID': requestId } });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error('HTTP ' + response.status + ' · ' + esc(body.error || '응답 코드 없음'));
+    renderReport(body);
+  } catch (error) { reportBox.replaceChildren(); reportStatus.textContent = '서버 요약을 표시하지 않았습니다: ' + error.message; }
+}
+const cases = [
+  { stage: '1', name: '정적 메모 경로 제거', method: 'GET', path: '/data.json', expected: 'HTTP 404' },
+  { stage: '5', name: '익명 메모 목록', method: 'GET', path: '/api/notes', expected: '미승인 401/403; 승인 세션은 200 (본문 미열람)' },
+  { stage: '5', name: '합성 UUID 단건 조회', method: 'GET', path: '/api/notes/' + knownSafeId, expected: '미인증 401/403; 승인 세션은 합성 ID 404' },
+  { stage: '10', name: '비대상 UUID 복구 POST', method: 'POST', path: '/api/notes/restore/' + knownSafeId, expected: '미인증 401/403; 인증된 비대상 ID 404, 변경 없음' },
+  { stage: '11', name: '기기 승인 상태 조회', method: 'GET', path: '/api/device-approval', expected: '미인증 401; 인증 요청은 서버 상태 응답' },
+  { stage: '12', name: '배포 식별 단계', method: 'GET', path: '/aleph.json', expected: 'step >= 12' }
+];
+function addCell(row, value) { const cell = document.createElement('td'); cell.textContent = esc(value); row.append(cell); }
+async function runProbes() {
+  const button = document.querySelector('#run-probes'); button.disabled = true; probeRows.replaceChildren();
+  probeStatus.textContent = '안전 점검을 실행하고 있습니다.'; let completed = 0;
+  for (const item of cases) {
+    const requestId = crypto.randomUUID(); const observedAt = new Date().toISOString();
+    let actual = '요청 실패'; let outcome = '확인 필요';
+    try {
+      const response = await fetch(item.path, { method: item.method, cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Request-ID': requestId } });
+      if (item.path === '/aleph.json' && response.ok) {
+        const metadata = await response.json().catch(() => ({})); actual = 'HTTP ' + response.status + ' · step ' + esc(metadata.step);
+        outcome = Number.isInteger(metadata.step) && metadata.step >= 12 ? '일치' : '불일치';
+      } else if (response.status === 404 && item.path === '/data.json') { actual = 'HTTP 404'; outcome = '일치'; }
+      else if (item.path === '/api/device-approval' && response.ok) {
+        const state = await response.json().catch(() => ({}));
+        actual = 'HTTP ' + response.status + ' · status ' + esc(state.status) + ' · registered ' + Boolean(state.registered);
+        outcome = ['approved', 'pending', 'denied', 'unregistered'].includes(state.status) ? '응답 관측' : '응답 확인 필요';
+      } else if (response.ok) { actual = 'HTTP ' + response.status + ' · 본문 미열람'; outcome = '응답 관측'; }
+      else {
+        const errorBody = await response.json().catch(() => ({}));
+        actual = 'HTTP ' + response.status + (typeof errorBody.error === 'string' ? ' · ' + errorBody.error : '');
+        const expectedAuthGate = [401, 403].includes(response.status);
+        const safeRestoreNonTarget = item.stage === '10' && response.status === 404;
+        const correctStatic404 = item.stage === '1' && response.status === 404;
+        outcome = expectedAuthGate || safeRestoreNonTarget || correctStatic404 ? '기대 거부/결과 관측' : '확인 필요';
+      }
+    } catch (error) { actual = '요청 실패 · ' + error.name; outcome = '미완료'; }
+    const row = document.createElement('tr');
+    addCell(row, item.stage); addCell(row, item.name); addCell(row, item.method + ' ' + item.path);
+    addCell(row, item.expected); addCell(row, actual); addCell(row, requestId); addCell(row, observedAt); addCell(row, outcome);
+    probeRows.append(row); completed += 1;
+  }
+  probeStatus.textContent = completed + '개의 안전 점검을 실제 API로 보냈습니다. 이는 41종 총공세 판정이 아닙니다.';
+  button.disabled = false;
+}
+document.querySelector('#load-report').addEventListener('click', loadReport);
+document.querySelector('#run-probes').addEventListener('click', runProbes);
+runProbes(); loadReport();
+</script>
+</body>
+</html>
