@@ -36,6 +36,9 @@ export async function checkDecider({ decide, ruleIds }) {
       { name: '다시 확인한 복합 이상 접속', request: { ...suspicious,
         requestId: randomUUID(), stepUp: { verified: true, authAgeSeconds: 60 } },
       decision: 'allow' },
+      { name: '출처 불명 신호', request: { ...normal, requestId: randomUUID(),
+        signals: { source: 'none', region: 'unknown', network: 'unknown', hour: null } },
+      decision: 'step_up', reasonCode: 'step_up_required' },
     );
   }
   const results = [];
@@ -61,3 +64,65 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 1;
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
