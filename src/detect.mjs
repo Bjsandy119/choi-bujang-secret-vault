@@ -1,6 +1,17 @@
-// 9단계에서 학생이 채우는 탐지 함수입니다. 이 기본값은 어떤 접속도 회수하지 않습니다.
-// 반 엔진이 검증한 사건만 전달해야 하며, 브라우저가 보낸 사용자 번호는 받지 않습니다.
+// 9단계 입력 경계: 필요한 사건 필드만 읽고 나머지는 버립니다.
+// 이 단계는 탐지만 준비하며 실제 세션이나 기기 권한은 바꾸지 않습니다.
+function projectEvent(event) {
+  return {
+    at: event?.at,
+    method: event?.method,
+    identity: { sub: event?.identity?.sub }
+  };
+}
+
 export function detect(events) {
   if (!Array.isArray(events)) throw new TypeError('invalid_detection_events');
+  const projectedEvents = events.map(projectEvent);
+  // 다음 제작 단계에서 projectedEvents만 기준으로 탐지합니다.
+  void projectedEvents;
   return { action: 'observe' };
 }
