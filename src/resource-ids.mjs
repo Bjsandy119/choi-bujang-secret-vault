@@ -2,6 +2,7 @@ export const RESOURCE_IDS = Object.freeze({
   note: 'student-note',
   classAnnouncement: 'class-announcement',
   instructorMaterial: 'instructor-material',
+  instructorAnnouncement: 'instructor-announcement',
 });
 
 const RESOURCE_ID_BY_ROUTE = Object.freeze({
@@ -10,12 +11,14 @@ const RESOURCE_ID_BY_ROUTE = Object.freeze({
   '/class-announcements/:id': RESOURCE_IDS.classAnnouncement,
   '/instructor-materials': RESOURCE_IDS.instructorMaterial,
   '/instructor-materials/:id': RESOURCE_IDS.instructorMaterial,
+  '/management/instructor-announcements/:id': RESOURCE_IDS.instructorAnnouncement,
 });
 
 const SERVICE_BY_RESOURCE_ID = Object.freeze({
   [RESOURCE_IDS.note]: 'notes',
   [RESOURCE_IDS.classAnnouncement]: 'class-announcements',
   [RESOURCE_IDS.instructorMaterial]: 'instructor-materials',
+  [RESOURCE_IDS.instructorAnnouncement]: 'instructor-announcements',
 });
 
 const METHOD_PREFIX = /^(?:GET|POST|PUT|PATCH|DELETE)\s+/u;
