@@ -25,7 +25,7 @@ export function decide(alert) {
   const cancelled = /취소|취소됐/iu.test(text);
   const failed = /실패/iu.test(text);
   const clearAttack = (groupAddition && (command || elevation || outsideHours || otherAccount)) || (newlyGranted && command) || (elevation && unfamiliarAddress) || otherAccount;
-  const ambiguousAttempt = (command && !newlyGranted && !failed) || groupAddition || groupRemoval || (outsideHours && (elevation || groupAddition));
+  const ambiguousAttempt = (command && !newlyGranted) || groupAddition || groupRemoval || (outsideHours && (elevation || groupAddition));
   let confidence = 0.15;
   let reason = 'routine-or-no-material-privilege-change';
   if (clearAttack) {
