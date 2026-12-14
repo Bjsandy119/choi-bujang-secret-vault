@@ -13,8 +13,6 @@ function safeText(alert) {
 }
 export function decide(alert) {
   const text = safeText(alert);
-  const data = alert?.data && typeof alert.data === 'object' ? alert.data : {};
-  const count = Number(data.count ?? data.failures ?? data.attempts) || 0;
   const groupChange = PATTERNS.adminGroup.test(text);
   const command = PATTERNS.command.test(text);
   const elevation = PATTERNS.elevation.test(text);
@@ -24,32 +22,27 @@ export function decide(alert) {
   const otherAccount = PATTERNS.otherAccount.test(text);
   const cancelled = /취소|취소됐/iu.test(text);
 
-  // Clear combinations corroborate an actual privileged change or cross-account use.
-  const clearAttack = (groupChange && (unfamiliarAddress || command || count >= 4))
+  // A change to privileged membership or corroborated privilege use is clear.
+  const clearAttack = groupChange
     || (newlyGranted && command)
     || (elevation && unfamiliarAddress)
     || otherAccount;
-  const ambiguousAttempt = (command && unfamiliarAddress && outsideHours)
-    || (groupChange && count >= 2)
-    || (outsideHours && (groupChange || command || elevation))
-    || (elevation && cancelled);
+  // A first-seen admin command or off-hours use without a confirmed group change needs review.
+  const ambiguousAttempt = (command && unfamiliarAddress)
+    || (outsideHours && (command || elevation || groupChange));
 
   let confidence = 0.15;
   let reason = 'routine-or-no-material-privilege-change';
   if (clearAttack) {
     confidence = 0.95;
-    if (groupChange && unfamiliarAddress) reason = 'admin-group-change-unfamiliar-address';
-    else if (groupChange && count >= 4) reason = 'multi-account-admin-group-change';
+    if (groupChange) reason = 'privileged-group-change';
     else if (newlyGranted && command) reason = 'new-admin-account-command';
-    else if (groupChange && command) reason = 'admin-group-change-plus-command';
     else if (elevation && unfamiliarAddress) reason = 'elevated-session-unfamiliar-address';
     else reason = 'cross-account-privileged-command';
   } else if (ambiguousAttempt) {
     confidence = 0.7;
-    if (elevation && cancelled) reason = 'cancelled-elevation-attempt-needs-review';
-    else if (groupChange && count >= 2) reason = 'repeated-admin-group-change-needs-review';
-    else if (groupChange && command) reason = 'off-hours-admin-group-command-needs-review';
-    else reason = 'first-seen-off-hours-admin-command-needs-review';
+    if (command && unfamiliarAddress) reason = 'first-seen-admin-command-needs-review';
+    else reason = 'off-hours-privilege-use-needs-review';
   } else if (cancelled) {
     reason = 'cancelled-routine-privilege-event';
   }
