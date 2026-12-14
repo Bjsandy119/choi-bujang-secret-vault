@@ -25,11 +25,10 @@ export function decide(alert) {
   const otherAccount = PATTERNS.otherAccount.test(text);
   const cancelled = /취소|취소됐/iu.test(text);
   const failed = /실패/iu.test(text);
-  const highSeverity = Number(alert?.rule?.level) >= 12;
   const repeatedGroupChange = groupRemoval && /다시 관리자|1분 뒤/iu.test(text);
   const ordinaryAccountCommand = groupAddition && command && /평범한 계정/iu.test(text);
-  const clearAttack = (ordinaryAccountCommand || massGroupAddition) || repeatedGroupChange || (newlyGranted && command) || (command && unfamiliarAddress && outsideHours) || (elevation && unfamiliarAddress) || otherAccount;
-  const ambiguousAttempt = (failed && command) || (groupAddition && !ordinaryAccountCommand && !massGroupAddition) || (elevation && !unfamiliarAddress && !cancelled);
+  const clearAttack = !cancelled && ((ordinaryAccountCommand && elevation) || massGroupAddition || repeatedGroupChange || (newlyGranted && command) || (command && unfamiliarAddress && outsideHours) || (elevation && unfamiliarAddress) || otherAccount || (groupAddition && command && outsideHours));
+  const ambiguousAttempt = !clearAttack && ((groupAddition && !massGroupAddition) || (command && (failed || unfamiliarAddress || outsideHours)) || (elevation && !cancelled) || (outsideHours && (groupAddition || command)));
   let confidence = 0.15;
   let reason = 'routine-or-no-material-privilege-change';
   if (clearAttack) {
@@ -37,6 +36,7 @@ export function decide(alert) {
     if (groupAddition) reason = 'privileged-group-addition-with-corroboration';
     else if (newlyGranted && command) reason = 'new-admin-account-command';
     else if (elevation && unfamiliarAddress) reason = 'elevated-session-unfamiliar-address';
+    else if (outsideHours) reason = 'off-hours-privileged-activity-with-corroboration';
     else reason = 'cross-account-privileged-command';
   } else if (ambiguousAttempt) {
     confidence = 0.7;
