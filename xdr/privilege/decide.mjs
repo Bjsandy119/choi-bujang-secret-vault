@@ -16,7 +16,6 @@ export function decide(alert) {
   const text = safeText(alert);
   const groupAddition = PATTERNS.adminGroupAdd.test(text);
   const groupRemoval = PATTERNS.adminGroupRemoval.test(text);
-  const massGroupAddition = groupAddition && (Number(alert?.data?.count) >= 2 || /계정\s*[2-9]\d*개|여러 계정|multiple accounts/iu.test(text));
   const command = PATTERNS.command.test(text);
   const elevation = PATTERNS.elevation.test(text);
   const unfamiliarAddress = /처음 보는 주소|요청 주소는 처음 봅니다/iu.test(text);
@@ -25,7 +24,7 @@ export function decide(alert) {
   const otherAccount = PATTERNS.otherAccount.test(text);
   const cancelled = /취소|취소됐/iu.test(text);
   const failed = /실패/iu.test(text);
-  const clearAttack = (groupAddition && (command || elevation || unfamiliarAddress || massGroupAddition || otherAccount)) || (newlyGranted && command) || (elevation && unfamiliarAddress) || otherAccount;
+  const clearAttack = (groupAddition && (command || elevation || outsideHours || otherAccount)) || (newlyGranted && command) || (elevation && unfamiliarAddress) || otherAccount;
   const ambiguousAttempt = (command && !newlyGranted && !failed) || groupAddition || groupRemoval || (outsideHours && (elevation || groupAddition));
   let confidence = 0.15;
   let reason = 'routine-or-no-material-privilege-change';
