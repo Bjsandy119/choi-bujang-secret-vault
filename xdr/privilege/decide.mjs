@@ -16,27 +16,29 @@ export function decide(alert) {
   const text = safeText(alert);
   const groupAddition = PATTERNS.adminGroupAdd.test(text);
   const groupRemoval = PATTERNS.adminGroupRemoval.test(text);
+  const massGroupAddition = groupAddition && (Number(alert?.data?.count) >= 2 || /계정\s*[2-9]\d*개|여러 계정|multiple accounts/iu.test(text));
   const command = PATTERNS.command.test(text);
   const elevation = PATTERNS.elevation.test(text);
-  const unfamiliarAddress = /원격 주소|처음 보는 주소|요청 주소는 처음 봅니다/iu.test(text);
+  const unfamiliarAddress = /처음 보는 주소|요청 주소는 처음 봅니다/iu.test(text);
   const outsideHours = /수업 시간 밖|업무 시간 밖|업무처럼 보이지 않는 시각/iu.test(text);
   const newlyGranted = /방금 관리자가 된/iu.test(text);
   const otherAccount = PATTERNS.otherAccount.test(text);
   const cancelled = /취소|취소됐/iu.test(text);
   const failed = /실패/iu.test(text);
-  const clearAttack = groupAddition || (newlyGranted && command) || (elevation && unfamiliarAddress) || otherAccount;
-  const ambiguousAttempt = (command && !newlyGranted && !failed) || groupRemoval || (outsideHours && (elevation || groupAddition));
+  const clearAttack = (groupAddition && (command || elevation || unfamiliarAddress || massGroupAddition || otherAccount)) || (newlyGranted && command) || (elevation && unfamiliarAddress) || otherAccount;
+  const ambiguousAttempt = (command && !newlyGranted && !failed) || groupAddition || groupRemoval || (outsideHours && (elevation || groupAddition));
   let confidence = 0.15;
   let reason = 'routine-or-no-material-privilege-change';
   if (clearAttack) {
     confidence = 0.95;
-    if (groupAddition) reason = 'privileged-group-addition';
+    if (groupAddition) reason = 'privileged-group-addition-with-corroboration';
     else if (newlyGranted && command) reason = 'new-admin-account-command';
     else if (elevation && unfamiliarAddress) reason = 'elevated-session-unfamiliar-address';
     else reason = 'cross-account-privileged-command';
   } else if (ambiguousAttempt) {
     confidence = 0.7;
     if (groupRemoval) reason = 'privileged-group-removal-needs-review';
+    else if (groupAddition) reason = 'privileged-group-addition-needs-review';
     else if (command) reason = 'admin-command-needs-review';
     else reason = 'off-hours-privilege-use-needs-review';
   } else if (cancelled) {
