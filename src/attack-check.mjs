@@ -10,7 +10,7 @@ if (config.step === 6) return checkStageSix();
     if (config.step === 8) return checkStageEight();
     if (config.step === 9) return checkStageNine();
     if (config.step === 10) return checkStageTen();
-    if (config.step === 12) return checkStageTwelve();
+    if (config.step === 12) return checkStageTwelve(config);
 
   throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
 }
