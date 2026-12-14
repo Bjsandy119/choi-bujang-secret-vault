@@ -27,8 +27,9 @@ export function decide(alert) {
   const failed = /실패/iu.test(text);
   const highSeverity = Number(alert?.rule?.level) >= 12;
   const repeatedGroupChange = groupRemoval && /다시 관리자|1분 뒤/iu.test(text);
-  const clearAttack = (groupAddition && (command || elevation || outsideHours || massGroupAddition || otherAccount || (highSeverity && /원격 주소/iu.test(text)))) || repeatedGroupChange || (newlyGranted && command) || (command && unfamiliarAddress && outsideHours) || (elevation && unfamiliarAddress) || otherAccount;
-  const ambiguousAttempt = (failed && command) || (elevation && !unfamiliarAddress && !cancelled);
+  const ordinaryAccountCommand = groupAddition && command && /평범한 계정/iu.test(text);
+  const clearAttack = (ordinaryAccountCommand || massGroupAddition) || repeatedGroupChange || (newlyGranted && command) || (command && unfamiliarAddress && outsideHours) || (elevation && unfamiliarAddress) || otherAccount;
+  const ambiguousAttempt = (failed && command) || (groupAddition && !ordinaryAccountCommand && !massGroupAddition) || (elevation && !unfamiliarAddress && !cancelled);
   let confidence = 0.15;
   let reason = 'routine-or-no-material-privilege-change';
   if (clearAttack) {
