@@ -13,7 +13,6 @@ function safeText(alert) {
 }
 export function decide(alert) {
   const text = safeText(alert);
-  const level = Number(alert?.rule?.level) || 0;
   const data = alert?.data && typeof alert.data === 'object' ? alert.data : {};
   const count = Number(data.count ?? data.failures ?? data.attempts) || 0;
   const groupChange = PATTERNS.adminGroup.test(text);
@@ -22,31 +21,39 @@ export function decide(alert) {
   const unfamiliarAddress = /원격 주소|처음 보는 주소|요청 주소는 처음 봅니다/iu.test(text);
   const outsideHours = /수업 시간 밖|업무 시간 밖|업무처럼 보이지 않는 시각/iu.test(text);
   const newlyGranted = /방금 관리자가 된/iu.test(text);
-  const immediate = /곧바로|즉시|바로/iu.test(text);
   const otherAccount = PATTERNS.otherAccount.test(text);
   const cancelled = /취소|취소됐/iu.test(text);
 
-  // Block only when separate evidence confirms an actual escalation.
-  const clearAttack = (groupChange && unfamiliarAddress)
+  // Clear combinations corroborate an actual privileged change or cross-account use.
+  const clearAttack = (groupChange && (unfamiliarAddress || command || count >= 4))
     || (newlyGranted && command)
-    || (groupChange && command && immediate)
     || (elevation && unfamiliarAddress)
     || otherAccount;
-  if (level >= 10 && clearAttack) {
-    return { action: 'block', confidence: 0.95, reason: 'correlated-privilege-escalation-evidence' };
-  }
-
-  // Cancelled, routine, or incomplete activity is retained without escalation.
-  if (cancelled) {
-    return { action: 'record', confidence: 0.15, reason: 'cancelled-or-routine-privilege-event' };
-  }
-
-  // Ambiguous indicators are alert-only; they do not revoke a session.
   const ambiguousAttempt = (command && unfamiliarAddress && outsideHours)
     || (groupChange && count >= 2)
-    || (groupChange && command && outsideHours);
-  if (level >= 5 && ambiguousAttempt) {
-    return { action: 'alert', confidence: 0.7, reason: 'ambiguous-privilege-event-needs-review' };
+    || (outsideHours && (groupChange || command || elevation))
+    || (elevation && cancelled);
+
+  let confidence = 0.15;
+  let reason = 'routine-or-no-material-privilege-change';
+  if (clearAttack) {
+    confidence = 0.95;
+    if (groupChange && unfamiliarAddress) reason = 'admin-group-change-unfamiliar-address';
+    else if (groupChange && count >= 4) reason = 'multi-account-admin-group-change';
+    else if (newlyGranted && command) reason = 'new-admin-account-command';
+    else if (groupChange && command) reason = 'admin-group-change-plus-command';
+    else if (elevation && unfamiliarAddress) reason = 'elevated-session-unfamiliar-address';
+    else reason = 'cross-account-privileged-command';
+  } else if (ambiguousAttempt) {
+    confidence = 0.7;
+    if (elevation && cancelled) reason = 'cancelled-elevation-attempt-needs-review';
+    else if (groupChange && count >= 2) reason = 'repeated-admin-group-change-needs-review';
+    else if (groupChange && command) reason = 'off-hours-admin-group-command-needs-review';
+    else reason = 'first-seen-off-hours-admin-command-needs-review';
+  } else if (cancelled) {
+    reason = 'cancelled-routine-privilege-event';
   }
-  return { action: 'record', confidence: 0.15, reason: 'no-material-privilege-change' };
+
+  const action = confidence >= 0.85 ? 'block' : confidence >= 0.5 ? 'alert' : 'record';
+  return { action, confidence, reason };
 }
