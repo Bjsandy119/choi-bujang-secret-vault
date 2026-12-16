@@ -19,7 +19,7 @@ export function decide(alert) {
   const massGroupAddition = groupAddition && (Number(alert?.data?.count) >= 2 || /계정\s*[2-9]\d*개|여러 계정|multiple accounts/iu.test(text));
   const command = PATTERNS.command.test(text);
   const elevation = PATTERNS.elevation.test(text);
-  const unfamiliarAddress = /처음 보는 주소|요청 주소는 처음 봅니다/iu.test(text);
+  const unfamiliarAddress = /처음 보는 주소|요청 주소는 처음 봅니다|원격 주소|원격에서/iu.test(text);
   const outsideHours = /수업 시간 밖|업무 시간 밖|업무처럼 보이지 않는 시각/iu.test(text);
   const newlyGranted = /방금 관리자가 된/iu.test(text);
   const otherAccount = PATTERNS.otherAccount.test(text);
@@ -27,13 +27,14 @@ export function decide(alert) {
   const failed = /실패/iu.test(text);
   const repeatedGroupChange = groupRemoval && /다시 관리자|1분 뒤/iu.test(text);
   const ordinaryAccountCommand = groupAddition && command && /평범한 계정/iu.test(text);
-  const clearAttack = !cancelled && ((ordinaryAccountCommand && elevation) || massGroupAddition || repeatedGroupChange || (newlyGranted && command) || (command && unfamiliarAddress && outsideHours) || (elevation && unfamiliarAddress) || otherAccount || (groupAddition && command && outsideHours));
-  const ambiguousAttempt = !clearAttack && ((groupAddition && !massGroupAddition) || (command && (failed || unfamiliarAddress || outsideHours)) || (elevation && !cancelled) || (outsideHours && (groupAddition || command)));
+  const clearAttack = !cancelled && (ordinaryAccountCommand || massGroupAddition || repeatedGroupChange || (newlyGranted && command) || (command && unfamiliarAddress && outsideHours) || (elevation && unfamiliarAddress) || otherAccount || (groupAddition && unfamiliarAddress && Number(alert?.rule?.level) >= 10) || (groupAddition && command && outsideHours));
+  const ambiguousAttempt = !clearAttack && ((Number(alert?.rule?.level) >= 5 && Number(alert?.rule?.level) < 10) || (groupAddition && !massGroupAddition) || (command && (failed || unfamiliarAddress || outsideHours)) || (elevation && !cancelled) || (outsideHours && (groupAddition || command)));
   let confidence = 0.15;
   let reason = 'routine-or-no-material-privilege-change';
   if (clearAttack) {
     confidence = 0.95;
-    if (groupAddition) reason = 'privileged-group-addition-with-corroboration';
+    if (repeatedGroupChange) reason = 'privileged-group-readd-loop';
+    else if (groupAddition) reason = 'privileged-group-addition-with-corroboration';
     else if (newlyGranted && command) reason = 'new-admin-account-command';
     else if (elevation && unfamiliarAddress) reason = 'elevated-session-unfamiliar-address';
     else if (outsideHours) reason = 'off-hours-privileged-activity-with-corroboration';
