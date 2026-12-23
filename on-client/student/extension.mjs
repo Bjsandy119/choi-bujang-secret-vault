@@ -63,6 +63,59 @@ function listSummary(label, res, describe) {
   return row;
 }
 
+// 14단계: 업무 앱 접속 판정 표시 (renderDecision)
+const DECISION_TEXT = Object.freeze({
+  allow: '허용',
+  deny: '거부',
+  challenge: '추가 확인 필요',
+  unknown: '확인 불가',
+});
+
+function decisionView(input) {
+  const { status, mode, data, error, appId } = input ?? {};
+  const box = document.createElement('div');
+  box.className = 'decision-view';
+  const badge = modeBadge(mode);
+  if (badge) box.append(badge);
+
+  if (status === 'idle' || !status) {
+    box.append(textNode('p', 'state state-empty', '앱을 골라 접속을 요청하세요'));
+    return box;
+  }
+  if (status === 'loading') {
+    box.append(textNode('p', 'state state-loading', `판정 확인 중${appId ? ` (앱: ${appId})` : ''}`));
+    return box;
+  }
+  if (status === 'error') {
+    // 요청 실패는 서버의 거부 판정이 아닙니다.
+    box.append(textNode('p', 'state state-error', `요청 실패: ${error?.message ?? '확인 불가'}`));
+    box.append(textNode('p', 'muted', '요청이 실패한 것이며 거부(deny) 판정이 아닙니다. 접속이 허용되었다는 뜻도 아닙니다.'));
+    return box;
+  }
+  if (status !== 'ok' || !data || typeof data !== 'object') {
+    box.append(textNode('p', 'state state-error', '확인 불가(unknown): 판정 응답 형식을 확인할 수 없습니다. 허용되지 않음으로 취급합니다.'));
+    return box;
+  }
+
+  const raw = data.decision;
+  const known = typeof raw === 'string' && Object.hasOwn(DECISION_TEXT, raw) && raw !== 'unknown';
+  const label = known ? `${DECISION_TEXT[raw]}(${raw})` : '확인 불가(unknown)';
+  const row = textNode('p', `state state-decision decision-${known ? raw : 'unknown'}`, `접속 판정: ${label}`);
+  box.append(row);
+  if (!known) {
+    box.append(textNode('p', 'muted', `서버가 알 수 없는 판정 값을 돌려주었습니다. 허용되지 않음으로 취급합니다.${typeof raw === 'string' && raw !== 'unknown' ? ` (받은 값: ${raw})` : ''}`));
+  }
+  if (known && raw === 'challenge') {
+    box.append(textNode('p', 'muted', '추가 확인이 필요합니다. 이 앱이 확인 절차를 대신 수행하지 않습니다.'));
+  }
+  if (known && raw === 'allow') {
+    box.append(textNode('p', 'muted', '정책상 접근이 허용된 판정입니다. 실제 앱 접속 성공을 보장하지 않습니다.'));
+  }
+  box.append(textNode('p', 'decision-app', `앱: ${data.appId ?? appId ?? '확인 불가'}`));
+  box.append(textNode('p', 'decision-reason', `이유: ${typeof data.reason === 'string' && data.reason ? data.reason : '이유 없음'}`));
+  box.append(textNode('p', 'decision-time', `확인 시각: ${typeof data.checkedAt === 'string' && data.checkedAt ? data.checkedAt : '시각 없음'}`));
+  return box;
+}
 export function createStudentView() {
   return {
     renderIdentity(input) {
@@ -97,7 +150,7 @@ export function createStudentView() {
       box.append(listSummary('세션 목록', sessions, x => `${x.id} · ${sessionStatusText(x.status)}`));
       return box;
     },
-    renderDecision() { return '학생 구현 대기: 서버의 판정과 이유를 연결하세요.'; },
+    renderDecision(input) { return decisionView(input); },
     renderEvents() { return '학생 구현 대기: 본인 접속·XDR 기록을 연결하세요.'; },
     renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
