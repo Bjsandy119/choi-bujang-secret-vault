@@ -276,6 +276,7 @@ function resourceBlock(title, res, emptyText, describe, note) {
 
 function diagnosticsLines(diag) {
   if (!diag || diag.status === 'loading') return { kind: 'loading', text: '점검 결과 불러오는 중' };
+  if (diag.status === 'idle') return { kind: 'empty', text: '점검 전: 아래 「도움정보 불러오기」를 누르면 점검 결과가 여기에 나옵니다.' };
   if (diag.status === 'error') return { kind: 'error', text: `점검 결과를 불러오지 못했습니다${isTimeout(diag.error) ? ': 시간 초과' : ''} (${diag.error?.message ?? '확인 불가'}). ${RETRY_HINT}` };
   const d = diag.status === 'ok' ? diag.data : null;
   if (!d || typeof d !== 'object') return { kind: 'error', text: '확인 불가: 점검 결과 형식을 확인할 수 없습니다.' };
@@ -340,7 +341,7 @@ function statusView(input) {
     });
     dsec.append(copyBtn, msg);
   } else {
-    dsec.append(textNode('p', `state state-${dl.kind === 'loading' ? 'loading' : 'error'}`, dl.text));
+    dsec.append(textNode('p', `state state-${dl.kind}`, dl.text));
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
     copyBtn.textContent = '도움정보 복사';
