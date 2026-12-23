@@ -1,27 +1,106 @@
-# 내 보안 Agent 시작 틀 0.2.22
+# 케셰브: 내 보안 Agent (ALEPH 4차 방어전 13~22단계)
 
-이 보안 Agent는 회사 직원이 자기 로그인 상태, 업무 앱 접속 결과, 최근 접속 기록과 보안 경보를 보는 보안 앱입니다. 13단계부터 22단계까지 이 프로젝트 하나로 화면을 채워 가며 완성합니다. 처음이라면 docs/GETTING_STARTED_STUDENT.md부터 읽습니다. 무엇을 왜 만드는지와 단계별 순서가 그 문서에 있습니다.
+케셰브는 회사 직원이 자기 로그인 상태, 업무 앱 접속 결과, 최근 접속 기록과 보안 경보를 한 화면에서 보는 보안 Agent 앱입니다. 이 저장소는 ALEPH 4차 방어전 시작 틀(0.2.22)에 학생 구현을 더한 것입니다.
 
-이 시작 틀을 받은 것만으로 단계를 통과하지 않습니다. 단계마다 docs/STUDENT_PROMPTS.md의 안내를 수업용 AI에 붙여 넣어 student/extension.mjs를 고치고, 화면에서 확인하고, 커밋한 뒤 ALEPH에 제출합니다. 제출하면 서버가 그 커밋의 코드를 받아 AI가 단계 과제 기준으로 읽고 판정합니다. 코드를 실행해서 판정하지 않습니다.
+## 목적
 
-## 켜기
+- 직원이 자기 신원·접속 판정·기록을 확인하게 합니다.
+- AI가 보안 기록을 근거와 함께 설명하게 하되, AI의 제안을 자동으로 실행하지 않습니다.
+- 사용 중인 라이브러리를 취약점 정보(OSV)와 대조해 보여 줍니다.
+- 확인할 수 없는 것은 "확인 불가(unknown)"로 보여 주고, 정상이나 안전으로 바꾸지 않습니다.
 
-검수 환경은 Node.js 24.19.0이며 외부 npm 의존성이 없습니다. 이 폴더의 PowerShell에서 아래를 실행하고 PC 브라우저로 http://127.0.0.1:5189 를 엽니다. 자세한 켜기·끄기·다시 켜기는 docs/STUDENT_LAUNCH_GUIDE.md에 있습니다.
+## 기능
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\start-alekov.ps1
+| 구분 | 기능 | 담당 |
+|---|---|---|
+| 제공 | 서버, 연결·로그인 관리, AI 연결 점검, 조치 준비·집행·결과 재조회 버튼, OSV 조회 서버 | 시작 틀(`src/`, `public/`, `tools/`, `vendor/`) |
+| 학생 작성 | 신원 표시(`renderIdentity`) | `student/extension.mjs` |
+| 학생 작성 | 접속 판정 표시(`renderDecision`) | `student/extension.mjs` |
+| 학생 작성 | 보안 기록 목록·상세(`renderEvents`) | `student/extension.mjs` |
+| 학생 작성 | 연결 상태(`renderStatus`) | `student/extension.mjs` |
+| 학생 작성 | AI 연결 점검 결과(`renderAiConnection`) | `student/extension.mjs` |
+| 학생 작성 | 근거가 있는 AI 사건 설명(`renderExplanation`) | `student/extension.mjs` |
+| 학생 작성 | AI 제안과 서버 처리 결과 표시(`renderAction`) | `student/extension.mjs` |
+| 학생 작성 | 설치 패키지와 취약점 대조 표시(`renderVulnerabilities`) | `student/extension.mjs` |
 
-npm start도 같은 서버를 켭니다. 기본 실행은 실제 회사 시스템(기존 엔진)에 연결되지 않은 상태입니다. npm run demo는 예제 자료로 화면을 보여 줄 뿐이며 실제 연결이나 성취가 아닙니다. npm run check는 student/extension.mjs의 문법만 확인합니다.
+학생 코드는 화면 요소를 `createElement`와 `textContent`로만 만듭니다. `innerHTML`을 쓰지 않으며 버튼도 만들지 않습니다. 확인·집행 버튼은 제공 화면의 것을 씁니다.
 
-## 지킬 것
+## 구성
 
-- 기존 1~3차 프로젝트와 학생 파일은 지우거나 덮어쓰지 않습니다. 새 폴더에서 시작하거나, 이미 하던 프로젝트를 이어 씁니다.
-- AI 열쇠·비밀번호·토큰을 코드, 커밋, 캡처, 도움정보에 넣지 않습니다. 주소나 열쇠를 직접 입력하는 칸도 만들지 않습니다.
-- .env.example에는 비밀 없는 설정만 있습니다.
+```
+on-client/
+  student/extension.mjs   학생이 작성한 화면 함수(이 저장소에서 고치는 파일)
+  student/engine-adapter.mjs  제공 엔진 어댑터(기본값)
+  public/                 제공 화면(index.html, app.js, style.css 등)
+  src/                    제공 서버와 AI·연결·조치·취약점 모듈
+  tools/                  실행·패키징 PowerShell/Node 도구
+  docs/                   단계별 안내, 문제 해결, 계약 문서
+  .env.example            비밀 없는 설정 예시
+```
+
+## 지원 환경과 버전
+
+- Node.js 24.19.0 (`package.json`의 engines, 수업 검수 환경). 안내 문서는 Node.js 22~24를 말합니다.
+- 외부 npm 의존성이 없습니다. 그래서 `on-client/`에는 `package-lock.json`이 없고, 설치 명령(`npm install`)도 필요 없습니다. 저장소 최상위의 `package.json`과 `package-lock.json`은 이 폴더가 아닌 프로젝트 전체의 것입니다.
+- 실행 도구는 Windows PowerShell 기준입니다. Windows 밖(macOS, Linux)에서는 확인하지 않았고 지원 범위로 적지 않습니다.
+- 서버는 `127.0.0.1`(내 PC)에만 열립니다. 기본 포트는 5189입니다.
+- 시작 틀 버전: 0.2.22.
+
+## 실행 절차
+
+1. 앱 폴더(`on-client`)에서 PowerShell을 엽니다.
+2. 아래를 실행하고 브라우저에서 http://127.0.0.1:5189/ 를 엽니다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\start-alekov.ps1
+```
+
+`npm start`(`node src/server.mjs`)도 같은 서버를 켜지만, AI 연결을 쓰려면 위 실행 도구로 켭니다. `npm run demo`는 예제 자료로 화면만 보여 주며 실제 연결이 아닙니다. `npm run check`는 `student/extension.mjs`의 문법만 확인합니다.
+
+설정은 `.env.example`을 참고합니다. `ON_PORT`(포트), `ON_AI_MODEL`(AI 모델), `ON_APPROVED_PUBLIC_PACKAGES`(OSV 조회를 허용한 공개 패키지 목록, 기본 빈 목록)이 있습니다. AI 열쇠·비밀번호·토큰은 코드나 커밋에 넣지 않습니다.
+
+## 구조와 데이터 흐름
+
+```mermaid
+flowchart LR
+  B[브라우저 public/app.js] -->|/api/me /api/apps /api/events| S[서버 src/server.mjs]
+  B -->|/api/ai/check /api/ai/explain| S
+  B -->|/api/actions/prepare, execute| S
+  B -->|/api/vulnerabilities| S
+  S --> E[엔진 어댑터 student/engine-adapter.mjs]
+  S --> A[AI 모듈 src/ai]
+  S --> V[OSV 조회 src/vulnerabilities]
+  B -->|상태 값| X[student/extension.mjs render* 함수]
+  X -->|화면 요소| B
+```
+
+브라우저의 제공 코드가 서버에서 받은 상태를 `student/extension.mjs`의 `render*` 함수에 넘기고, 학생 함수는 받은 값을 글자 요소로 만들어 돌려줍니다. 학생 함수는 서버를 직접 호출하지 않습니다.
+
+## 장애 상황과 복구
+
+| 상황 | 화면에서 확인 | 복구 |
+|---|---|---|
+| AI 연결 실패(`ON_AI_*`, `WB_CLCO_*`) | AI 연결 칸에 오류 코드와 안내가 보입니다 | 안내대로 담당자 확인 또는 잠시 뒤 「AI 연결 점검」을 직접 다시 누릅니다. 자동 재시도는 없습니다 |
+| 요청 제한·시간 초과(`WB_CLCO_RATE_LIMITED`, `TIMEOUT`) | 같은 칸에 요청 제한·시간 초과로 표시 | 잠시 뒤 직접 다시 요청합니다 |
+| 사건 설명 실패 또는 근거 불일치 | 설명을 쓸 수 없다는 문구와 오류 코드 | 보안 기록은 그대로입니다. 기록을 다시 선택해 설명을 다시 요청합니다 |
+| 조치 결과 불명(`unknown`) | 효과 없음으로도 성공으로도 판단하지 않는다는 안내 | 제공 화면의 「연동 시스템 결과만 재조회」를 누릅니다 |
+| 확인 기한 지남(`expired`) | 다시 준비하라는 안내 | 「조치 준비」부터 다시 합니다 |
+| 취약점 조회 실패·일부 조회(`error`, `partial`) | 조회 실패 또는 일부 조회 실패로 표시. 받은 취약점 ID는 지우지 않습니다 | 조회 버튼을 직접 다시 누릅니다. 실패는 "취약점 없음"이 아닙니다 |
+| 포트 사용 중 | 서버가 켜지지 않음 | `ON_PORT`를 바꿔 다시 켭니다 |
+
+오류 코드별 자세한 해결은 `docs/CONNECTION_TROUBLESHOOT.md`에 있습니다.
+
+## 지원하지 않는 것과 확인하지 않은 것
+
+- 이 저장소의 학생 구현은 ALEPH의 코드 읽기 판정으로 확인했습니다. 작성자가 PC에서 앱을 실제로 켜서 화면을 확인한 것은 아니므로, 실제 화면 동작은 확인했다고 적지 않습니다.
+- 실제 회사 시스템(SDP) 연동과 집행기 연결은 학생이 구축하지 않았고 확인하지 않았습니다. 조치 처리 결과는 실제로 확인되지 않은 상태입니다.
+- 지원 기록에 `supportedActions`가 없으면 AI 제안이 0개인 것이 정상이며, 조치를 실행할 수 없습니다.
+- OSV 조회는 허용 목록에 있는 공개 패키지만 하며, 비공개·회사 패키지 이름은 밖으로 보내지 않습니다. 이 프로젝트는 외부 의존성이 없어 조회 대상이 비어 있을 수 있습니다.
+- Windows 밖의 환경, 모바일 브라우저, 원격 접속은 지원하지 않으며 확인하지 않았습니다.
 
 ## 더 읽을 곳
 
-- 단계별 안내와 AI에 붙여 넣을 문장: docs/STUDENT_PROMPTS.md
-- 단계별 확인 항목: docs/CURRICULUM.json, docs/IMPLEMENTATION_CONTRACT.md
-- 오류 코드별 해결: docs/CONNECTION_TROUBLESHOOT.md
-- 시작 틀 업데이트(내 파일 보존): docs/STARTER_UPDATE.md
-- 실제 회사 시스템(SDP)·앱 안 AI 연결은 담당자가 따로 안내할 때만 씁니다: docs/SDP_HOST_CONNECTION.md, docs/AI_SETUP_GUIDE.md. 이 연결은 앱을 처음 켜고 13~16단계 화면을 만들거나 공식 AI 코드 판정을 받기 위한 전제 조건은 아닙니다. 다만 17단계 이후의 실제 연결과 새 환경 재현은 해당 단계의 기준에 따라 따로 확인합니다.
+- 단계별 안내: `docs/STUDENT_PROMPTS.md`, `docs/GETTING_STARTED_STUDENT.md`
+- 확인 항목: `docs/CURRICULUM.json`, `docs/IMPLEMENTATION_CONTRACT.md`
+- 실행·종료: `docs/STUDENT_LAUNCH_GUIDE.md`
+- 패키징: `docs/PACKAGE_APP.md`
