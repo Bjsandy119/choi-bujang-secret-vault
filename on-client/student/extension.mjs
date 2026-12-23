@@ -585,6 +585,84 @@ function actionView(input) {
   if (receipt?.requestId != null) box.setAttribute('data-student-action-request', String(receipt.requestId));
   return box;
 }
+// 20단계: 설치 패키지의 정확한 버전과 OSV 취약점 정보 대조 표시 (renderVulnerabilities)
+const VULN_OVERALL = Object.freeze({
+  complete: '모두 조회',
+  partial: '일부 조회 실패',
+  not_checked: '아직 조회 안 함',
+  not_configured: '조회 준비 미완료',
+  unverifiable: 'lock 파일 확인 불가',
+});
+const VULN_PACKAGE = Object.freeze({
+  known_vulnerabilities: '알려진 항목 있음',
+  none_found: '알려진 항목 없음',
+  unverifiable: '조회 확인 불가',
+});
+
+function vulnerabilitiesView(input) {
+  const { status, mode, data, error } = input ?? {};
+  // 호출마다 새 요소를 만들어 오류·조회 중에 이전 표가 현재 결과처럼 남지 않게 합니다.
+  const box = document.createElement('div');
+  box.className = 'vulnerabilities-view';
+  const badge = modeBadge(mode);
+  if (badge) box.append(badge);
+
+  if (!status || status === 'idle') {
+    box.append(textNode('p', 'state state-empty', '조회 전'));
+    box.append(textNode('p', 'muted', '조회하지 않은 것은 「취약점 없음」이 아닙니다. 조회는 사용자가 버튼을 직접 눌러 시작합니다.'));
+    return box;
+  }
+  if (status === 'loading') { box.append(textNode('p', 'state state-loading', '조회 중')); return box; }
+  if (status === 'error') {
+    box.append(textNode('p', 'state state-error', `조회 실패: ${error?.message ?? '확인 불가'}`));
+    box.append(textNode('p', null, `오류 코드: ${safeCode(error?.code)}`));
+    box.append(textNode('p', 'muted', '조회에 실패한 것이며 「취약점 없음」이 아닙니다. 다시 조회하려면 사용자가 조회 버튼을 직접 누르세요. 자동으로 다시 요청하지 않습니다.'));
+    return box;
+  }
+  if (status !== 'ok' || !data || typeof data !== 'object') {
+    box.append(textNode('p', 'state state-error', '확인 불가: 조회 결과 형식을 확인할 수 없습니다. 「취약점 없음」이 아닙니다.'));
+    return box;
+  }
+
+  const overall = Object.hasOwn(VULN_OVERALL, data.status) ? `${VULN_OVERALL[data.status]}(${data.status})` : `확인 불가(${safeCode(data.status)})`;
+  const complete = data.status === 'complete';
+  box.append(textNode('p', `state ${complete ? 'state-ok' : 'state-empty'}`, `전체 조회 상태: ${overall}`));
+  box.append(textNode('p', null, `lockfileVersion: ${data.lockfileVersion ?? '확인 불가'}`));
+  box.append(textNode('p', null, `lockfileHash: ${data.lockfileHash ?? '확인 불가'}`));
+  box.append(textNode('p', null, `조회 시각(checkedAt): ${data.checkedAt ?? '시각 없음'}`));
+  if (!complete) box.append(textNode('p', 'muted', '전체 조회가 끝나지 않았습니다. 조회하지 못한 항목은 「취약점 없음」이 아닙니다.'));
+
+  const packages = Array.isArray(data.packages) ? data.packages : [];
+  if (!packages.length) {
+    box.append(textNode('p', 'state state-empty', complete ? '조회된 패키지가 없습니다' : '표시할 패키지 결과가 없습니다(조회하지 않았거나 확인할 수 없음). 「취약점 없음」이 아닙니다.'));
+    return box;
+  }
+  const ul = document.createElement('ul');
+  ul.className = 'vulnerabilities-list';
+  for (const p of packages) {
+    const li = textNode('li', 'vulnerability-row', '');
+    li.setAttribute('data-student-package-name', String(p?.name ?? ''));
+    li.setAttribute('data-student-package-version', String(p?.version ?? ''));
+    const st = Object.hasOwn(VULN_PACKAGE, p?.status) ? `${VULN_PACKAGE[p.status]}(${p.status})` : `확인 불가(${safeCode(p?.status)})`;
+    li.append(textNode('strong', null, `${p?.name ?? '이름 없음'} ${p?.version ?? '버전 확인 불가'}`));
+    li.append(textNode('p', null, `결과: ${st}`));
+    li.append(textNode('p', null, `출처(source): ${p?.source ?? '확인 불가'} · 조회 시각: ${p?.checkedAt ?? '시각 없음'}`));
+    const vulns = Array.isArray(p?.vulnerabilities) ? p.vulnerabilities : [];
+    if (p?.status === 'unverifiable') {
+      li.append(textNode('p', 'state state-error', vulns.length ? '일부 확인·전체 조회 확인 불가: 아래 받은 취약점 ID는 그대로 보여 줍니다. 그 밖의 항목은 확인할 수 없습니다.' : '조회를 확인할 수 없습니다. 「취약점 없음」이 아닙니다.'));
+    } else if (p?.status === 'none_found') {
+      li.append(textNode('p', 'muted', '위 출처·정확한 설치 버전·조회 시각 기준으로 알려진 항목을 찾지 못했습니다. 다른 출처나 이후의 변화까지 보장하지 않습니다.'));
+    }
+    if (vulns.length) {
+      const vl = document.createElement('ul');
+      for (const v of vulns) vl.append(textNode('li', null, `${v?.id ?? '-'} · 수정 시각(modified): ${v?.modified ?? '확인 불가'}`));
+      li.append(vl);
+    }
+    ul.append(li);
+  }
+  box.append(ul);
+  return box;
+}
 export function createStudentView() {
   return {
     renderIdentity(input) {
@@ -622,7 +700,7 @@ export function createStudentView() {
     renderDecision(input) { return decisionView(input); },
     renderEvents(input) { return eventsView(input); },
     renderStatus(input) { return statusView(input); },
-    renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
+    renderVulnerabilities(input) { return vulnerabilitiesView(input); },
     renderAiConnection(input) { return aiConnectionView(input); },
     renderExplanation(input) { return explanationView(input); },
     renderAction(input) { return actionView(input); },
