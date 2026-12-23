@@ -74,6 +74,7 @@ export function createStudentView() {
 
       if (!me || me.status === 'loading') {
         box.append(textNode('p', 'state state-loading', '불러오는 중'));
+        if (badge) box.append(badge);
         return box;
       }
       if (me.status === 'error') {
