@@ -414,33 +414,103 @@ function aiConnectionView(input) {
 
 function explanationView(input) {
   const { event, explanation } = input ?? {};
+  // 호출마다 새 요소를 만들어 이전 기록의 설명이 남지 않게 합니다.
   const box = document.createElement('div');
   box.className = 'explanation-view';
-  if (!event || !explanation || explanation.status === 'idle') {
-    box.append(textNode('p', 'state state-empty', '설명할 사건을 선택하세요. 아직 설명을 요청하지 않았습니다.'));
+  const badge = modeBadge(explanation?.mode);
+  const fail = (title, detail, code) => {
+    // 실패·자료 없음·근거 불일치에는 data-student-explanation-event 를 붙이지 않습니다.
+    if (badge) box.append(badge);
+    box.append(textNode('p', 'state state-error', title));
+    if (code) box.append(textNode('p', null, `오류 코드: ${code}`));
+    if (detail) box.append(textNode('p', null, detail));
+    box.append(textNode('p', 'muted', '기록은 그대로입니다. 이 실패는 접속 판정이나 보안 기록과 별개이며 과제 실패가 아닙니다.'));
+    return box;
+  };
+
+  if (!event || typeof event !== 'object') {
+    box.append(textNode('p', 'state state-empty', '보안 기록에서 기록을 먼저 고르세요'));
+    return box;
+  }
+  if (!explanation || explanation.status === 'idle') {
+    box.append(textNode('p', 'state state-empty', `사건 ${event.id ?? ''}의 설명을 아직 요청하지 않았습니다`));
     return box;
   }
   if (explanation.status === 'loading') {
-    box.append(textNode('p', 'state state-loading', `사건 ${event.id ?? ''} 설명을 확인하는 중`));
+    if (badge) box.append(badge);
+    box.append(textNode('p', 'state state-loading', `사건 ${event.id ?? ''} 설명 요청 중`));
     return box;
   }
   if (explanation.status === 'error') {
-    // 실패 화면에는 data-student-explanation-event 를 붙이지 않습니다.
-    box.append(textNode('p', 'state state-error', `사건 설명 실패 · 오류 코드: ${safeCode(explanation.error?.code)}`));
-    box.append(textNode('p', null, `안내: ${explanation.error?.message ?? '확인 불가'}`));
-    box.append(textNode('p', 'muted', '사건 설명이 실패했을 뿐 기존 접속·XDR 기록은 그대로입니다.'));
-    return box;
+    return fail(`AI 설명 실패: ${explanation.error?.message ?? '확인 불가'}`, null, safeCode(explanation.error?.code));
   }
-  const summary = explanation.status === 'ok' ? explanation.data?.summary : null;
-  if (typeof summary !== 'string' || !summary || event.id == null) {
-    box.append(textNode('p', 'state state-error', '확인 불가: 사건 설명 형식을 확인할 수 없습니다. 기존 기록은 그대로입니다.'));
-    return box;
+  const data = explanation.status === 'ok' ? explanation.data : null;
+  if (!data || typeof data !== 'object' || typeof data.summary !== 'string' || !data.summary || event.id == null) {
+    return fail('설명을 쓸 수 없습니다: 확인 불가(설명 형식이 맞지 않음)', '받은 설명의 형식을 확인할 수 없어 내용을 표시하지 않습니다.', 'EXPLANATION_FORMAT');
   }
+  // 다른 기록의 설명이 늦게 도착한 경우를 막습니다.
+  const claimed = data.eventId ?? data.event?.id ?? explanation.eventId;
+  if (claimed != null && String(claimed) !== String(event.id)) {
+    return fail('설명을 쓸 수 없습니다: 선택한 기록과 다른 기록의 설명입니다', `선택한 기록: ${event.id} / 설명이 가리키는 기록: ${String(claimed)}`, 'WRONG_EVENT');
+  }
+  if (data.executed !== false || data.requiresHumanConfirmation !== true) {
+    return fail('설명을 쓸 수 없습니다: 이미 실행했다고 답했거나 사람 확인 조건이 없는 설명입니다', 'AI가 조치를 실행했다는 설명은 사용하지 않습니다.', 'EXPLANATION_EXECUTED');
+  }
+  const evidence = Array.isArray(event.evidence) ? event.evidence : [];
+  const byId = new Map(evidence.map(x => [x?.id, x]));
+  const ids = Array.isArray(data.evidenceIds) ? data.evidenceIds : null;
+  if (!ids || !ids.length) {
+    return fail('설명을 쓸 수 없습니다: 인용한 근거가 없습니다(근거가 부족함)', '근거 없이 지어낸 설명은 표시하지 않습니다.', 'INSUFFICIENT_EVIDENCE');
+  }
+  const unknownIds = ids.filter(id => !byId.has(id));
+  if (unknownIds.length) {
+    return fail('설명을 쓸 수 없습니다: 이 기록에 없는 근거를 인용했습니다(근거가 맞지 않음)', `기록에 없는 근거 ID: ${unknownIds.map(String).join(', ')}`, 'EVIDENCE_MISMATCH');
+  }
+  const proposals = Array.isArray(data.proposals) ? data.proposals : [];
+  const badProposal = proposals.find(p => !Array.isArray(p?.evidenceIds) || !p.evidenceIds.length || p.evidenceIds.some(id => !byId.has(id)));
+  if (badProposal) {
+    return fail('설명을 쓸 수 없습니다: 제안의 근거가 이 기록과 맞지 않습니다(근거가 맞지 않음)', null, 'PROPOSAL_EVIDENCE_MISMATCH');
+  }
+
+  // 여기까지 통과한 설명만 성공 표식을 붙입니다.
   box.setAttribute('data-student-explanation-event', String(event.id));
+  if (badge) box.append(badge);
   box.append(textNode('p', 'explanation-id', `사건 ID: ${event.id}`));
-  box.append(textNode('p', 'explanation-summary', summary));
+  box.append(textNode('h4', null, 'AI 설명(참고용)'));
+  box.append(textNode('p', 'explanation-summary', data.summary));
+  box.append(textNode('p', 'muted', 'AI 설명은 해석입니다. 사실 판단은 아래 근거 글과 연동 시스템이 알려 준 상태로 합니다.'));
+
+  box.append(textNode('h5', null, '인용한 근거'));
+  const ul = document.createElement('ul');
+  for (const id of ids) ul.append(textNode('li', null, `${id} — ${byId.get(id)?.text ?? ''}`));
+  box.append(ul);
+
+  box.append(textNode('h5', null, '규칙'));
+  const rules = Array.isArray(event.rules) ? event.rules : [];
+  if (!rules.length) box.append(textNode('p', 'muted', '규칙 없음'));
+  else { const rl = document.createElement('ul'); for (const r of rules) rl.append(textNode('li', null, `${r?.id ?? '-'} — ${r?.text ?? ''}`)); box.append(rl); }
+
+  box.append(textNode('h5', null, '확인 불가 상태'));
+  const labels = { access: '접속', session: '세션', device: '기기' };
+  const st = event.state && typeof event.state === 'object' ? event.state : {};
+  const unk = Object.keys(labels).filter(k => st[k] === 'unknown' || !Object.hasOwn(st, k) || typeof st[k] !== 'string');
+  if (!unk.length) box.append(textNode('p', null, '없음'));
+  else { const ul2 = document.createElement('ul'); for (const k of unk) ul2.append(textNode('li', null, `${labels[k]}: 확인 불가(unknown) — 정상이나 안전으로 보지 않습니다`)); box.append(ul2); }
+
+  box.append(textNode('h5', null, '조치 제안'));
+  if (!proposals.length) {
+    const none = Array.isArray(event.supportedActions) && event.supportedActions.length === 0
+      ? '연동 시스템이 지원하는 조치가 없어 제안이 없습니다(정상)'
+      : 'AI가 제안한 조치가 없습니다';
+    box.append(textNode('p', null, none));
+  } else {
+    const pl = document.createElement('ul');
+    for (const p of proposals) pl.append(textNode('li', null, `${p.action}: ${p.reason ?? ''} (근거 ${p.evidenceIds.join(', ')}) · 사람 확인이 필요하며 실행되지 않았습니다`));
+    box.append(pl);
+  }
   return box;
 }
+
 export function createStudentView() {
   return {
     renderIdentity(input) {
