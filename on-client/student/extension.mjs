@@ -511,6 +511,80 @@ function explanationView(input) {
   return box;
 }
 
+// 19단계: AI 제안과 서버 처리 결과 분리 표시 (renderAction)
+// 이 함수는 상태를 그리기만 합니다. 버튼·확인 번호·요청은 만들지 않고 제공 화면의 버튼을 쓰게 안내합니다.
+function actionView(input) {
+  const { status, event, actionId, target, receipt, observation, message, confirmationExpiresAt, error } = input ?? {};
+  // 호출마다 새 요소를 만들어 이전 조치 표시가 남지 않게 합니다.
+  const box = document.createElement('div');
+  box.className = 'action-view';
+  const supported = Array.isArray(event?.supportedActions) ? event.supportedActions : [];
+
+  if (!status || status === 'idle') {
+    box.append(textNode('p', 'state state-empty', '아직 미실행(idle)'));
+    if (!event) box.append(textNode('p', 'muted', '보안 기록에서 기록을 먼저 고르세요.'));
+    else if (!supported.length) box.append(textNode('p', 'muted', '이 기록에는 연동 시스템이 지원하는 조치가 없어 「조치 준비」 버튼이 나오지 않는 것이 정상입니다.'));
+    else box.append(textNode('p', 'muted', 'AI 제안은 실행이 아닙니다. 제공 화면의 「조치 준비」 버튼으로 시작합니다.'));
+    return box;
+  }
+
+  const known = ['loading', 'executing', 'prepared', 'pending', 'succeeded', 'denied', 'failed', 'unknown', 'error', 'expired'];
+  const isKnown = known.includes(status);
+  // 현재 사건·조치와 다른 영수증은 현재 결과로 쓰지 않습니다.
+  const wrongEvent = receipt?.eventId != null && event?.id != null && String(receipt.eventId) !== String(event.id);
+  const wrongAction = receipt?.actionId != null && actionId != null && String(receipt.actionId) !== String(actionId);
+  if (isKnown && (wrongEvent || wrongAction)) {
+    box.append(textNode('p', 'state state-error', '확인 불가(unknown): 현재 선택한 사건·조치와 다른 처리 결과입니다. 이 결과는 쓰지 않습니다.'));
+    box.append(textNode('p', 'muted', '효과 없음으로도 성공으로도 판단하지 말고, 제공 화면의 「연동 시스템 결과만 재조회」를 사용하세요.'));
+    return box;
+  }
+
+  const effectConfirmed = status === 'succeeded' && observation && observation.effectApplied === true;
+  const view = (() => {
+    switch (status) {
+      case 'loading': return ['state-loading', '조치 상태 확인 중(loading). 결과는 아직 없습니다.'];
+      case 'prepared': return ['state-empty', `준비됨·미실행(prepared). 아직 서버에 전달하지 않았습니다. 확인 기한: ${confirmationExpiresAt ?? '기한 정보 없음'}`];
+      case 'executing': return ['state-loading', '서버에 전달 중(executing). 효과는 아직 확인되지 않았습니다. 결과가 나올 때까지 끝난 것으로 보지 않습니다.'];
+      case 'pending': return ['state-loading', '서버 접수·처리 중(pending). 서버가 받았다는 확인(ACK)일 뿐 효과가 확인된 것은 아닙니다.'];
+      case 'succeeded': return effectConfirmed
+        ? ['state-ok', '효과 확인(succeeded). 연동 시스템이 효과를 관측했습니다.']
+        : ['state-error', '결과 불명(unknown): 효과 관측(effectApplied: true)이 없어 효과 확인으로 쓰지 않습니다. 효과 없음으로도 성공으로도 판단하지 말고 결과만 재조회하세요.'];
+      case 'denied': return ['state-error', '거절(denied). 연동 시스템이 조치를 거절했습니다.'];
+      case 'failed': return ['state-error', '실패(failed). 연동 시스템에서 조치가 실패했습니다.'];
+      case 'unknown': return ['state-error', '결과 불명(unknown). 효과 없음으로도 성공으로도 판단하지 마세요. 제공 화면의 「연동 시스템 결과만 재조회」로 결과만 다시 확인하세요.'];
+      case 'expired': return ['state-error', '확인 기한 지남(expired). 이 조치는 실행되지 않았습니다. 「조치 준비」부터 다시 하세요.'];
+      case 'error': return ['state-error', `요청 처리 안 됨(error): ${safeCode(error?.code)} · ${error?.message ?? message ?? '확인 불가'}`];
+      default: return ['state-error', `확인 불가(unknown): 알 수 없는 처리 상태입니다(${String(status).slice(0, 30)}). 성공으로 보지 않습니다.`];
+    }
+  })();
+  box.append(textNode('p', `state ${view[0]}`, view[1]));
+  if (message && status !== 'error') box.append(textNode('p', null, `메시지: ${message}`));
+
+  const lines = [];
+  if (event?.id != null) lines.push(`사건 ID: ${event.id}`);
+  const evIds = Array.isArray(event?.evidence) ? event.evidence.map(x => x?.id).filter(v => v != null) : [];
+  if (evIds.length) lines.push(`근거 ID: ${evIds.join(', ')}`);
+  if (actionId != null) lines.push(`조치(actionId): ${actionId}`);
+  if (target?.id != null) lines.push(`실제 대상(target.id): ${target.id}`);
+  if (target?.generation != null) lines.push(`대상 세대(target.generation): ${target.generation}`);
+  if (receipt?.requestId != null) lines.push(`요청 번호(requestId): ${receipt.requestId}`);
+  if (receipt?.receiptId != null) lines.push(`접수증(receiptId): ${receipt.receiptId}`);
+  if (receipt?.version != null) lines.push(`버전(version): ${receipt.version}`);
+  if (effectConfirmed) {
+    lines.push(`관측 시각(observedAt): ${observation.observedAt ?? '시각 없음'}`);
+    lines.push('effectApplied: true');
+  }
+  if (lines.length) {
+    const ul = document.createElement('ul');
+    for (const l of lines) ul.append(textNode('li', null, l));
+    box.append(ul);
+  }
+  box.append(textNode('p', 'muted', 'AI 제안은 실행이 아닙니다. 사람 확인 → 서버 전달 → 서버 결과 재조회 순서로만 처리되며, 확인과 집행은 제공 화면의 버튼으로 합니다. 이 칸은 상태만 보여 줍니다.'));
+
+  if (event?.id != null) box.setAttribute('data-student-action-event', String(event.id));
+  if (receipt?.requestId != null) box.setAttribute('data-student-action-request', String(receipt.requestId));
+  return box;
+}
 export function createStudentView() {
   return {
     renderIdentity(input) {
@@ -551,6 +625,6 @@ export function createStudentView() {
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection(input) { return aiConnectionView(input); },
     renderExplanation(input) { return explanationView(input); },
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction(input) { return actionView(input); },
   };
 }
