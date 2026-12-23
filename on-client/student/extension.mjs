@@ -210,7 +210,16 @@ function eventsView(input) {
     d.append(textNode('p', null, `접속(access): ${accessText(e.state?.access)}`));
     d.append(textNode('p', null, `세션(session): ${sessionText(e.state?.session)}`));
     d.append(textNode('p', null, `기기(device): ${deviceText(e.state?.device)}`));
-    detail.append(d);
+    const actions = Array.isArray(e.supportedActions) ? e.supportedActions : [];
+    for (const act of actions) {
+      const name = typeof act === 'string' ? act : String(act?.id ?? act?.name ?? act?.action ?? '조치');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.disabled = true;
+      b.textContent = `${name} 미지원`;
+      b.setAttribute('aria-label', `${name} 미지원`);
+      d.append(b, textNode('p', 'muted', `${name}: 아직 지원하지 않는 조치입니다. 조치 실행 연결은 준비 중이며 어떤 요청도 보내지 않습니다.`));
+    }    detail.append(d);
   }
 
   function renderList() {
@@ -239,6 +248,107 @@ function eventsView(input) {
 
   for (const s of [fKind.sel, fApp.sel, fAcc.sel]) s.addEventListener('change', renderList);
   renderList();
+  return box;
+}
+// 16단계: 알림·기기·세션·점검 상태 표시 (renderStatus)
+function isTimeout(err) { return /timeout|timed.?out|시간 ?초과/i.test(`${err?.code ?? ''} ${err?.message ?? ''}`); }
+const RETRY_HINT = '다시 시도는 위쪽 다시 불러오기 버튼을 직접 누르세요. 자동으로 다시 요청하지 않습니다.';
+const safeCode = v => (typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(v)) ? v : '확인 불가';
+
+function resourceBlock(title, res, emptyText, describe, note) {
+  const sec = textNode('section', 'status-block', '');
+  sec.append(textNode('h4', null, title));
+  if (note) sec.append(textNode('p', 'muted', note));
+  if (!res || res.status === 'loading') { sec.append(textNode('p', 'state state-loading', `${title} 불러오는 중`)); return sec; }
+  if (res.status === 'error') {
+    const why = isTimeout(res.error) ? `${title}을(를) 불러오지 못했습니다: 시간 초과` : `${title}을(를) 불러오지 못했습니다`;
+    sec.append(textNode('p', 'state state-error', `${why} (${res.error?.message ?? '확인 불가'})`));
+    sec.append(textNode('p', 'muted', RETRY_HINT));
+    return sec;
+  }
+  if (res.status !== 'ok' || !Array.isArray(res.data)) { sec.append(textNode('p', 'state state-error', `확인 불가: ${title} 응답 형식을 확인할 수 없습니다. ${RETRY_HINT}`)); return sec; }
+  if (!res.data.length) { sec.append(textNode('p', 'state state-empty', emptyText)); return sec; }
+  const ul = document.createElement('ul');
+  for (const x of res.data) ul.append(textNode('li', null, describe(x)));
+  sec.append(ul);
+  return sec;
+}
+
+function diagnosticsLines(diag) {
+  if (!diag || diag.status === 'loading') return { kind: 'loading', text: '점검 결과 불러오는 중' };
+  if (diag.status === 'error') return { kind: 'error', text: `점검 결과를 불러오지 못했습니다${isTimeout(diag.error) ? ': 시간 초과' : ''} (${diag.error?.message ?? '확인 불가'}). ${RETRY_HINT}` };
+  const d = diag.status === 'ok' ? diag.data : null;
+  if (!d || typeof d !== 'object') return { kind: 'error', text: '확인 불가: 점검 결과 형식을 확인할 수 없습니다.' };
+  const str = v => (typeof v === 'string' || typeof v === 'number') ? String(v) : '확인 불가';
+  // 허용 목록의 값만 꺼냅니다. 키·토큰 같은 다른 필드는 읽지 않습니다.
+  const lines = [
+    `requestId: ${str(d.requestId)}`,
+    `component: ${str(d.component)}`,
+    `version: ${str(d.version)}`,
+    `checkedAt: ${str(d.checkedAt)}`,
+    `engine.mode: ${str(d.engine?.mode)}`,
+    `engine.code: ${str(d.engine?.code)}`,
+  ];
+  return { kind: 'ok', lines };
+}
+
+function statusView(input) {
+  const { devices, sessions, notifications, diagnostics, mode } = input ?? {};
+  const box = document.createElement('div');
+  box.className = 'status-view';
+  const badge = modeBadge(mode);
+  if (badge) box.append(badge);
+
+  box.append(resourceBlock('등록 기기', devices, '등록된 기기가 없습니다',
+    x => `${x?.label || x?.id || '이름 없음'} · ${deviceStatusText(x?.status)}(${Object.hasOwn(DEVICE_STATUS, x?.status) ? x.status : 'unknown'})`,
+    '내 이름으로 등록되고 회수되지 않은 기기 최대 100개입니다.'));
+  box.append(resourceBlock('현재 세션', sessions, '현재 연결이 없습니다',
+    x => `${x?.id ?? '-'} · ${sessionStatusText(x?.status)}(${Object.hasOwn(SESSION_STATUS, x?.status) ? x.status : 'unknown'})`,
+    '지금 검증된 연결 하나만 표시합니다. 지난 세션 목록이 아닙니다.'));
+
+  const nsec = textNode('section', 'status-block', '');
+  nsec.append(textNode('h4', null, '알림'));
+  const list = Array.isArray(notifications) ? notifications : null;
+  if (!list) nsec.append(textNode('p', 'state state-error', '확인 불가: 알림 목록 형식을 확인할 수 없습니다.'));
+  else if (!list.length) nsec.append(textNode('p', 'state state-empty', '주의할 알림이 없습니다'));
+  else {
+    const ul = document.createElement('ul');
+    for (const n of list) ul.append(textNode('li', null, `[${n?.resource ?? '자료 확인 불가'}] ${safeCode(n?.code)} · ${n?.message ?? ''}`));
+    nsec.append(ul);
+  }
+  box.append(nsec);
+
+  const dsec = textNode('section', 'status-block', '');
+  dsec.append(textNode('h4', null, '연결 점검'));
+  const dl = diagnosticsLines(diagnostics);
+  if (dl.kind === 'ok') {
+    const ul = document.createElement('ul');
+    for (const line of dl.lines) ul.append(textNode('li', null, line));
+    dsec.append(ul);
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.textContent = '도움정보 복사';
+    copyBtn.setAttribute('aria-label', '도움정보 복사');
+    const msg = textNode('p', 'muted', '이 정보는 도움 요청에 쓰도록 복사하는 것입니다. 버튼을 누를 때만 복사하며 비밀값은 들어 있지 않습니다.');
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(dl.lines.join('\n'));
+        msg.textContent = '도움정보를 복사했습니다. 도움 요청에만 붙여 넣으세요.';
+      } catch {
+        msg.textContent = '복사하지 못했습니다. 위 값을 직접 선택해 복사하세요.';
+      }
+    });
+    dsec.append(copyBtn, msg);
+  } else {
+    dsec.append(textNode('p', `state state-${dl.kind === 'loading' ? 'loading' : 'error'}`, dl.text));
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.textContent = '도움정보 복사';
+    copyBtn.setAttribute('aria-label', '도움정보 복사');
+    copyBtn.disabled = true;
+    dsec.append(copyBtn, textNode('p', 'muted', '점검 결과가 확인된 뒤에 도움 요청용으로 복사할 수 있습니다.'));
+  }
+  box.append(dsec);
   return box;
 }
 export function createStudentView() {
@@ -277,7 +387,7 @@ export function createStudentView() {
     },
     renderDecision(input) { return decisionView(input); },
     renderEvents(input) { return eventsView(input); },
-    renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
+    renderStatus(input) { return statusView(input); },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
     renderExplanation() { return '학생 구현 대기: 선택한 사건의 근거·규칙·현재 상태와 AI 설명을 연결하세요. 제안은 자동 실행하지 않습니다.'; },
